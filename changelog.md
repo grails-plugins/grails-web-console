@@ -1,3 +1,8 @@
+# Changelog
+
+Releases after v7.0.1 are described in their release notes on GitHub:
+https://github.com/grails-plugins/grails-web-console/releases
+
 ### v7.0.1
 
 * Updating libaries
