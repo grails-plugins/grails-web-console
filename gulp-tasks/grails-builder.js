@@ -29,14 +29,16 @@ const stampWriteTime = () => through.obj((file, encoding, callback) => {
 });
 
 export const build = async (isDebug, options) => {
-    let appSrc, jsSrc, cssSrc;
+    let appSrc, jsPaths, modulePaths, cssSrc;
     if (isDebug) {
         appSrc = './build/debug/**/*';
-        jsSrc = options.paths.vendor.js.concat(options.paths.app.js.debug).map(path => options.webDir + path);
+        jsPaths = options.paths.vendor.js.concat(options.paths.app.js.debug);
+        modulePaths = options.paths.app.modules.debug;
         cssSrc = options.paths.vendor.css.concat(options.paths.app.css.debug).map(path => options.webDir + path);
     } else {
         appSrc = './build/release/**/*';
-        jsSrc = options.paths.app.js.release.map(path => options.webDir + path);
+        jsPaths = options.paths.app.js.release;
+        modulePaths = options.paths.app.modules.release;
         cssSrc = options.paths.vendor.css.concat(options.paths.app.css.release).map(path => options.webDir + path);
     }
 
@@ -67,6 +69,16 @@ export const build = async (isDebug, options) => {
 
     await mkdirp(options.outputDir);
 
+    const writeFragment = (fragment, tags) => fs.writeFile(
+        path.join(options.outputDir, fragment),
+        tags.length ? tags.join('\n') + '\n' : ''
+    );
+
+    // The path a tag links, relative to the public resources root, as
+    // resource(file:) expects
+    const tagFor = (wrap, publicPath) =>
+        wrap(path.relative(options.relativeDir, path.resolve(options.webDir + publicPath)));
+
     await Promise.all([
         written(gulp.src([options.paths.favicon].map(path => options.webDir + path))
             .pipe(wrapPath(options.relativeDir, options.faviconWrap))
@@ -74,11 +86,13 @@ export const build = async (isDebug, options) => {
             .pipe(stampWriteTime())
             .pipe(gulp.dest(options.outputDir))),
 
-        written(gulp.src(jsSrc)
-            .pipe(wrapPath(options.relativeDir, options.jsWrap))
-            .pipe(concat('_js.gsp'))
-            .pipe(stampWriteTime())
-            .pipe(gulp.dest(options.outputDir))),
+        // Classic scripts first, then the console's module script, which
+        // expects them as globals. Module scripts are deferred, so it runs once
+        // the document has been parsed.
+        writeFragment('_js.gsp', [
+            ...jsPaths.map(publicPath => tagFor(options.jsWrap, publicPath)),
+            ...modulePaths.map(publicPath => tagFor(options.moduleWrap, publicPath)),
+        ]),
 
         written(gulp.src(cssSrc)
             .pipe(wrapPath(options.relativeDir, options.cssWrap))
@@ -95,10 +109,6 @@ export const build = async (isDebug, options) => {
     // app's /webjars/** classpath mapping at runtime. Written unconditionally,
     // empty if there are no tags, so the render never hits a missing template.
     const webjars = options.paths.vendor.webjars || { css: [], js: [] };
-    const writeFragment = (fragment, tags) => fs.writeFile(
-        path.join(options.outputDir, fragment),
-        tags.length ? tags.join('\n') + '\n' : ''
-    );
     const moduleWebjars = options.paths.vendor.moduleWebjars || [];
     await Promise.all([
         writeFragment('_webjarsCss.gsp', webjars.css.map(options.webjarCssWrap)),

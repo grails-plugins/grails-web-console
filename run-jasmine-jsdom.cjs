@@ -3,6 +3,7 @@ const path = require('path');
 const timers = require('timers');
 const vm = require('vm');
 
+const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const glob = require('glob');
 const jasmineCore = require('jasmine-core');
@@ -158,20 +159,26 @@ const loadBrowserLibraries = context => {
   ].forEach(file => loadScript(resolveFromRoot(file), context));
 };
 
-const loadCompiledSources = context => {
-  const orderedFiles = [
-    resolveFromRoot('build/debug/js/templates.js'),
-    resolveFromRoot('build/debug/js/app/app.js'),
-    ...glob.sync(resolveFromRoot('build/debug/js/app/*/**/*.js')).sort(),
-  ];
-
-  orderedFiles.forEach(file => loadScript(file, context));
+// The specs import the console's ES modules directly, so they are bundled into
+// one script and run inside the jsdom window, where the libraries above live.
+const loadSpecs = async context => {
+  const specs = glob.sync('web/spec/**/*-spec.js', { cwd: repoRoot }).sort();
+  const result = await esbuild.build({
+    stdin: {
+      contents: specs.map(spec => `import './${spec}';`).join('\n'),
+      resolveDir: repoRoot,
+      sourcefile: 'specs.js',
+    },
+    bundle: true,
+    format: 'iife',
+    write: false,
+    sourcemap: 'inline',
+    logLevel: 'warning',
+  });
+  vm.runInContext(result.outputFiles[0].text, context, { filename: resolveFromRoot('specs.js') });
 };
 
-const loadSpecs = context => {
-  glob.sync(resolveFromRoot('build/spec/**/*helper.*')).sort().forEach(file => loadScript(file, context));
-  glob.sync(resolveFromRoot('build/spec/**/*spec.*')).sort().forEach(file => loadScript(file, context));
-};
+const loadTemplates = context => loadScript(resolveFromRoot('build/debug/js/templates.js'), context);
 
 // In the browser, index.gsp's import map plus a module script put CodeMirror 6's
 // exports on window.CM6 before the console boots. jsdom honours neither, so the
@@ -223,8 +230,8 @@ const run = async () => {
   installStubs(window);
   const env = installJasmine(window);
 
-  loadCompiledSources(context);
-  loadSpecs(context);
+  loadTemplates(context);
+  await loadSpecs(context);
 
   const result = await new Promise(resolve => {
     let failed = false;
@@ -265,7 +272,7 @@ const run = async () => {
   // Zero specs means the compiled spec files were missing, not that everything passed
   if (result.failed || result.overallStatus === 'failed' || counts.total === 0) {
     if (counts.total === 0) {
-      console.error('No specs were run — check that build/spec contains compiled spec files.');
+      console.error('No specs were run — check that web/spec contains *-spec.js files.');
     }
     process.exitCode = 1;
   }

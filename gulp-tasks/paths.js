@@ -83,9 +83,19 @@ export const paths = {
                 `/css/app.${timestamp}.css`
             ],
         },
+        // classic scripts, loaded first
         js: {
             debug: [
-                '/js/templates.js', '/js/app/app.js', '/js/app/*/**/*.js'
+                '/js/templates.js'
+            ],
+            release: [
+                `/js/vendor.${timestamp}.js`
+            ],
+        },
+        // the console's own module script, loaded after them
+        modules: {
+            debug: [
+                '/js/app.js'
             ],
             release: [
                 `/js/app.${timestamp}.js`

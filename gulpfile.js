@@ -2,8 +2,8 @@
 
 import { deleteSync } from 'del';
 import { execFile } from 'node:child_process';
+import * as esbuild from 'esbuild';
 import gulp from 'gulp';
-import coffee from 'gulp-coffee';
 import concat from 'gulp-concat';
 import declare from 'gulp-declare';
 import gulpHandlebars from 'gulp-handlebars';
@@ -34,17 +34,29 @@ export const templates = () => {
         .pipe(gulp.dest('./build/debug/js/'));
 };
 
-const coffeeApp = () => {
-    return gulp.src('./web/app/**/*.coffee')
-        .pipe(coffee({bare: false, join: false}).on('error', error => console.error(error)))
-        .pipe(gulp.dest('./build/debug/js/app/'));
+// The console is ES modules under web/app, bundled into one module script.
+// CodeMirror stays external: the page resolves those specifiers through the
+// import map index.gsp emits, against the webjars on the classpath.
+const bundleOptions = {
+    entryPoints: ['./web/app/main.js'],
+    bundle: true,
+    format: 'esm',
+    target: 'es2022',
+    external: ['@codemirror/*', '@lezer/*', 'codemirror-lang-groovy'],
+    logLevel: 'warning',
 };
 
-const coffeeSpec = () => {
-    return gulp.src('./web/spec/**/*.coffee')
-        .pipe(coffee({bare: false, join: false}).on('error', error => console.error(error)))
-        .pipe(gulp.dest('./build/spec/'));
-};
+const scripts = () => esbuild.build({
+    ...bundleOptions,
+    outfile: './build/debug/js/app.js',
+    sourcemap: true,
+});
+
+const scriptsRelease = () => esbuild.build({
+    ...bundleOptions,
+    outfile: `./build/release/js/app.${timestamp}.js`,
+    minify: true,
+});
 
 export const less = () => {
     return gulp.src('./web/styles/**/*.less')
@@ -52,11 +64,12 @@ export const less = () => {
         .pipe(gulp.dest('./build/debug/css/'));
 };
 
+// The classic scripts the bundle still expects as globals, in one file
 export const concatJsTask = () => {
     return gulp.src(paths.vendor.jsAssets.map(asset => asset.src)
         .concat(paths.app.js.debug.map(path => './build/debug' + path))
     )
-        .pipe(concat(`app.${timestamp}.js`))
+        .pipe(concat(`vendor.${timestamp}.js`))
         .pipe(gulp.dest('./build/release/js/'));
 };
 
@@ -88,15 +101,15 @@ const testTask = () => {
     });
 };
 
-export const test = gulp.series(clean, templates, coffeeApp, coffeeSpec, testTask);
+export const test = gulp.series(clean, templates, testTask);
 
 export const watch = (cb) => {
     gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(debugAll));
     cb();
 };
 
-export const debug = gulp.series(clean, templates, coffeeApp, less);
-export const release = gulp.series(debug, concatJsTask, concatCssTask);
+export const debug = gulp.series(clean, templates, scripts, less);
+export const release = gulp.series(debug, concatJsTask, scriptsRelease, concatCssTask);
 
 export const concatJs = gulp.series(debug, concatJsTask);
 export const concatCss = gulp.series(debug, concatCssTask);
