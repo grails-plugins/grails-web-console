@@ -30,8 +30,8 @@ file('../gradle.properties').withInputStream {
 compileJava.options.release = gradleProperties.javaVersion.toString().toInteger()
 
 repositories {
-    maven { url = 'https://repo.grails.org/grails/restricted' }
     mavenCentral()
+    maven { url = 'https://repo.grails.org/grails/restricted' }
     gradlePluginPortal()
     maven { url = 'https://repository.apache.org/content/repositories/snapshots' }
 }
