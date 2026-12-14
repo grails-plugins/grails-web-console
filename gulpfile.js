@@ -77,7 +77,7 @@ const testTask = () => {
 export const test = gulp.series(clean, testTask);
 
 export const watch = (cb) => {
-    gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(debugAll));
+    gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(grailsDebug));
     cb();
 };
 

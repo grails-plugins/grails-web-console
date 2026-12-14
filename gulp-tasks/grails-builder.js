@@ -33,21 +33,12 @@ export const build = async (isDebug, options) => {
     if (isDebug) {
         appSrc = './build/debug/**/*';
         jsPaths = options.paths.app.js.debug;
-        cssSrc = options.paths.vendor.css.concat(options.paths.app.css.debug).map(path => options.webDir + path);
+        cssSrc = options.paths.app.css.debug.map(path => options.webDir + path);
     } else {
         appSrc = './build/release/**/*';
         jsPaths = options.paths.app.js.release;
-        cssSrc = options.paths.vendor.css.concat(options.paths.app.css.release).map(path => options.webDir + path);
+        cssSrc = options.paths.app.css.release.map(path => options.webDir + path);
     }
-
-    // Vendor stylesheets are copied out of node_modules and linked individually
-    const externalAssetStreams = [
-        ...(options.paths.vendor.cssAssets || []),
-    ].filter(asset => asset.src.startsWith('./node_modules/')).map(asset => {
-        const destination = path.join(options.webDir, path.posix.dirname(asset.publicPath));
-        return gulp.src(asset.src, { base: path.dirname(asset.src), encoding: false })
-            .pipe(gulp.dest(destination));
-    });
 
     // Copy all web assets first and wait until they are fully written, since
     // the GSP fragments below read the copied files back from disk. Each source
@@ -57,7 +48,6 @@ export const build = async (isDebug, options) => {
     await Promise.all([
         written(gulp.src(appSrc, { encoding: false }).pipe(gulp.dest(options.webDir))),
         written(gulp.src('./web/img/**/*', { base: './web/', encoding: false }).pipe(gulp.dest(options.webDir))),
-        ...externalAssetStreams.map(written),
     ]);
 
     await mkdirp(options.outputDir);

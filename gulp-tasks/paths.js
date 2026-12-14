@@ -41,9 +41,6 @@ const moduleWebjars = [
     { specifier: 'w3c-keyname',                           webjar: 'w3c-keyname',                 file: 'index.js' },
 ];
 
-const vendorCssAssets = [
-];
-
 export const paths = {
     favicon: 'img/grails.logo.png',
 
@@ -67,12 +64,7 @@ export const paths = {
         },
     },
     vendor: {
-        css: vendorCssAssets.map(asset => asset.publicPath),
-        cssAssets: vendorCssAssets,
         webjars,
         moduleWebjars,
     },
-    test: [
-        './js/tests/**.js'
-    ],
 };
