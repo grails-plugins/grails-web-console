@@ -1,8 +1,9 @@
 import { App } from '../app.js';
+import { scripts } from './templates.js';
 
 export const ScriptsView = Marionette.View.extend({
 
-    template: 'files/scripts',
+    template: scripts,
 
     attributes: {
         class: 'scripts',
@@ -100,12 +101,3 @@ export const ScriptsView = Marionette.View.extend({
     },
 });
 
-Handlebars.registerHelper('scriptsFileItem', function (file, options) {
-    const showDelete = options.hash.showDelete;
-    const iconClass = this.type === 'dir' ? 'bi bi-folder' : 'bi bi-file-earmark';
-    let html = `<div class='name'><i class='${iconClass}'></i><a class='name' href='#'>${file.name}</a></div>`;
-    if (showDelete && this.type === 'file') {
-        html += '<a class="delete" href="#">×</a>';
-    }
-    return new Handlebars.SafeString(html);
-});

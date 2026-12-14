@@ -6,9 +6,9 @@ import { tags } from '@lezer/highlight';
 // Editor themes, keyed by the value stored in settings. Each entry names the
 // chrome variant it sits in — the surrounding navbar, toolbar, output pane and
 // modals only have a light and a dark form — and supplies the CodeMirror
-// extension, so a new theme is a single entry here plus one line in
-// templates/main/settings.hbs, with no stylesheet changes. Extensions are built
-// when a theme is chosen, not up front.
+// extension, so a new theme is a single entry here plus one line in the
+// settings menu in main/templates.js, with no stylesheet changes. Extensions
+// are built when a theme is chosen, not up front.
 //
 // No CodeMirror 6 theme is published as a webjar beyond @codemirror/theme-one-dark,
 // so everything except one-dark is defined here.

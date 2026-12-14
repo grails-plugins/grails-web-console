@@ -155,7 +155,6 @@ const loadBrowserLibraries = context => {
     'node_modules/backbone/backbone-min.js',
     'node_modules/backbone.radio/build/backbone.radio.min.js',
     'node_modules/backbone.marionette/lib/backbone.marionette.min.js',
-    'node_modules/handlebars/dist/handlebars.runtime.min.js',
   ].forEach(file => loadScript(resolveFromRoot(file), context));
 };
 
@@ -180,8 +179,6 @@ const loadSpecs = async context => {
   vm.runInContext(result.outputFiles[0].text, context, { filename: resolveFromRoot('specs.js') });
 };
 
-const loadTemplates = context => loadScript(resolveFromRoot('build/debug/js/templates.js'), context);
-
 const run = async () => {
   const dom = buildDom();
   const { window } = dom;
@@ -195,12 +192,10 @@ const run = async () => {
   global._ = window._;
   global.Backbone = window.Backbone;
   global.Marionette = window.Marionette;
-  global.Handlebars = window.Handlebars;
 
   installStubs(window);
   const env = installJasmine(window);
 
-  loadTemplates(context);
   await loadSpecs(context);
 
   const result = await new Promise(resolve => {

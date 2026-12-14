@@ -1,6 +1,8 @@
+import { result } from './templates.js';
+
 export const ResultView = Marionette.View.extend({
 
-    template: 'result/result',
+    template: result,
 
     attributes: {
         class: 'script-result',
@@ -54,5 +56,3 @@ export const ResultView = Marionette.View.extend({
         }
     },
 });
-
-Handlebars.registerPartial('tree', JST['result/tree']);

@@ -2,10 +2,11 @@ import { App } from '../app.js';
 import { Keys } from '../util/keys.js';
 import { padRight } from '../util/util.js';
 import { ResultView } from './result-view.js';
+import { results } from './templates.js';
 
 export const ResultCollectionView = Marionette.CompositeView.extend({
 
-    template: 'result/results',
+    template: results,
 
     attributes: {
         class: 'results-view',

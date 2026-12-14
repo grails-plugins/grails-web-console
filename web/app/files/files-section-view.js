@@ -1,9 +1,10 @@
 import { File } from '../entities/file-model.js';
 import { ScriptsView } from './scripts-view.js';
+import { filesSection } from './templates.js';
 
 export const FilesSectionView = Marionette.View.extend({
 
-    template: 'files/files-section',
+    template: filesSection,
 
     regions: {
         filePathRegion: '.file-path-region',

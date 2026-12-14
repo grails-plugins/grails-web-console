@@ -9,11 +9,12 @@ import { groovy } from 'codemirror-lang-groovy';
 
 import { App } from '../app.js';
 import { implicitVarCompletions } from './completions.js';
+import { editor } from './templates.js';
 import { themeFor } from './themes.js';
 
 export const EditorView = Marionette.View.extend({
 
-    template: 'editor/editor',
+    template: editor,
 
     events: {
         'click button.open': 'onOpenClick',

@@ -5,12 +5,8 @@ import { execFile } from 'node:child_process';
 import * as esbuild from 'esbuild';
 import gulp from 'gulp';
 import concat from 'gulp-concat';
-import declare from 'gulp-declare';
-import gulpHandlebars from 'gulp-handlebars';
 import gulpLess from 'gulp-less';
-import Handlebars from 'handlebars';
 import cleanCss from 'gulp-clean-css';
-import wrap from 'gulp-wrap';
 
 import { grailsCleanTask, grailsDebugTask, grailsReleaseTask } from './gulp-tasks/grails.js';
 import { paths, timestamp } from './gulp-tasks/paths.js';
@@ -18,20 +14,6 @@ import { paths, timestamp } from './gulp-tasks/paths.js';
 export const clean = (cb) => {
     deleteSync('./build');
     cb();
-};
-
-export const templates = () => {
-    return gulp.src('./web/templates/**/*.hbs')
-        .pipe(gulpHandlebars({
-            handlebars: Handlebars
-        }))
-        .pipe(wrap('Handlebars.template(<%= contents %>)'))
-        .pipe(declare({
-            namespace: 'JST',
-            processName: filePath => filePath.replace(/^.*web\/templates\//, '').replace(/\.js$/, '')
-        }))
-        .pipe(concat('templates.js'))
-        .pipe(gulp.dest('./build/debug/js/'));
 };
 
 // The console is ES modules under web/app, bundled into one module script.
@@ -66,9 +48,7 @@ export const less = () => {
 
 // The classic scripts the bundle still expects as globals, in one file
 export const concatJsTask = () => {
-    return gulp.src(paths.vendor.jsAssets.map(asset => asset.src)
-        .concat(paths.app.js.debug.map(path => './build/debug' + path))
-    )
+    return gulp.src(paths.vendor.jsAssets.map(asset => asset.src))
         .pipe(concat(`vendor.${timestamp}.js`))
         .pipe(gulp.dest('./build/release/js/'));
 };
@@ -101,14 +81,14 @@ const testTask = () => {
     });
 };
 
-export const test = gulp.series(clean, templates, testTask);
+export const test = gulp.series(clean, testTask);
 
 export const watch = (cb) => {
     gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(debugAll));
     cb();
 };
 
-export const debug = gulp.series(clean, templates, scripts, less);
+export const debug = gulp.series(clean, scripts, less);
 export const release = gulp.series(debug, concatJsTask, scriptsRelease, concatCssTask);
 
 export const concatJs = gulp.series(debug, concatJsTask);

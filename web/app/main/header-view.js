@@ -1,9 +1,10 @@
 import { App } from '../app.js';
 import { SettingsView } from './settings-view.js';
+import { header } from './templates.js';
 
 export const HeaderView = Marionette.View.extend({
 
-    template: 'main/header',
+    template: header,
 
     attributes: {
         class: 'navbar fixed-top',
@@ -16,7 +17,7 @@ export const HeaderView = Marionette.View.extend({
     onFileShow(file) {
         const name = file.get('name');
         if (name) {
-            this.$('.title span').html(name).removeClass('d-none');
+            this.$('.title span').text(name).removeClass('d-none');
         } else {
             this.$('.title span').addClass('d-none');
         }

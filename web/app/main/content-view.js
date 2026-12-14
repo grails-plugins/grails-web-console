@@ -1,9 +1,10 @@
 import { App } from '../app.js';
 import { Splitter } from '../util/splitter.js';
+import { content } from './templates.js';
 
 export const ContentView = Marionette.View.extend({
 
-    template: 'main/content',
+    template: content,
 
     attributes: {
         class: 'full-height',

@@ -1,8 +1,9 @@
 import { App } from '../app.js';
+import { settings } from './templates.js';
 
 export const SettingsView = Marionette.View.extend({
 
-    template: 'main/settings',
+    template: settings,
 
     events: {
         'click .setting': 'onSettingClick',

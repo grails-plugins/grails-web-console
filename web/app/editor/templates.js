@@ -1,4 +1,6 @@
-<div class="btn-toolbar">
+import { html } from '../util/html.js';
+
+export const editor = () => html`<div class="btn-toolbar">
     <button class="execute btn btn-sm btn-outline-secondary" title="Execute (Ctrl + Enter)"><i class="bi bi-play-fill bi-lg"></i></button>
     <button class="btn btn-sm btn-outline-secondary open" title="Open"><i class="bi bi-folder-fill bi-lg"></i></button>
     <button class="btn btn-sm btn-outline-secondary new" title="New"><i class="bi bi-file-earmark-fill bi-lg"></i></button>
@@ -14,4 +16,4 @@
 </div>
 <div id="code-wrapper">
     <textarea name="code" rows="25" cols="100"></textarea>
-</div>
+</div>`;

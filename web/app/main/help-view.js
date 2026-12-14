@@ -1,8 +1,9 @@
 import { App } from '../app.js';
+import { help } from './templates.js';
 
 export const HelpView = Marionette.View.extend({
 
-    template: 'main/help',
+    template: help,
 
     triggers: {
         'click .close-it': 'toggle:help',

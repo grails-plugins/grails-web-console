@@ -63,10 +63,6 @@ const vendorJsAssets = [
         src: './node_modules/backbone.marionette/lib/backbone.marionette.min.js',
         publicPath: '/vendor/js/libs/backbone.marionette.min.js',
     },
-    {
-        src: './node_modules/handlebars/dist/handlebars.runtime.min.js',
-        publicPath: '/vendor/js/libs/handlebars.runtime.min.js',
-    },
 ];
 
 export const paths = {
@@ -83,9 +79,7 @@ export const paths = {
         },
         // classic scripts, loaded first
         js: {
-            debug: [
-                '/js/templates.js'
-            ],
+            debug: [],
             release: [
                 `/js/vendor.${timestamp}.js`
             ],

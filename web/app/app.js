@@ -13,8 +13,8 @@ import { Controller as ResultController } from './result/result-controller.js';
 import { Keys } from './util/keys.js';
 import { snakeToCamel } from './util/util.js';
 
-Marionette.Renderer.render = (template, data) =>
-    JST[template](data, {allowProtoPropertiesByDefault: true}); // use compiled templates
+// Views name a template function, which returns markup from html``
+Marionette.Renderer.render = (template, data) => String(template(data));
 
 $.ajaxSetup({
     beforeSend(xhr, settings) {
