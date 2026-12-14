@@ -413,6 +413,20 @@ body {
   }
 }
 
+// The scripts pane fills its column, and the file list scrolls within it
+.outer-west > .scripts {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  & > .btn-toolbar, & > .folder {
+    flex: none;
+  }
+  & > .files-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
 .files-wrapper {
   overflow: auto;
   position: relative;
