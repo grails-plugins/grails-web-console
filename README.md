@@ -131,7 +131,7 @@ dependencies {
 ```
 
 Until Grails 9.0.0 is released, 9.x is published only as snapshots, built
-against Grails 9.0.0-SNAPSHOT, to
+against Grails 9.0.0-M1, to
 `https://repo.grails.org/artifactory/plugins3-snapshots-local`. Add that
 repository to the build to use them.
 
