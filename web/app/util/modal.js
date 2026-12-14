@@ -39,7 +39,10 @@ export const Modal = {
 
         view.on('destroy', () => modal.hide());
 
-        el.addEventListener('hidden.bs.modal', () => el.remove());
+        el.addEventListener('hidden.bs.modal', () => {
+            modal.dispose();
+            el.remove();
+        });
 
         modal.show();
 

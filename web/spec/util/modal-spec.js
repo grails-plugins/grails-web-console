@@ -33,8 +33,10 @@ describe('Modal', () => {
     });
 
     it('closes when the view is destroyed, removing itself once hidden', () => {
+        const dispose = spyOn(bootstrap.Modal.prototype, 'dispose').and.callThrough();
         view.destroy();
         expect(document.body.contains(el)).toBe(false);
+        expect(dispose).toHaveBeenCalled();
     });
 
     it('closes from the close and cancel buttons', () => {

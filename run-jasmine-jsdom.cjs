@@ -57,6 +57,10 @@ const installStubs = window => {
       hide() {
         this.element.dispatchEvent(new window.Event('hidden.bs.modal'));
       }
+
+      dispose() {
+        this.disposed = true;
+      }
     },
   };
 };
