@@ -2,9 +2,9 @@ import { App } from '../app.js';
 import { File } from '../entities/file-model.js';
 import { EditorView } from './editor-view.js';
 
-export const Controller = Marionette.Object.extend({
+export class Controller {
 
-    initialize(options) {
+    constructor() {
         $(window).on('beforeunload', event => {
             if (this.isDirty() && App.settings.get('editor.warnBeforeExit')) {
                 return 'You have unsaved changes.';
@@ -12,19 +12,19 @@ export const Controller = Marionette.Object.extend({
         });
 
         this.editorView = new EditorView();
-    },
+    }
 
     newFile() {
         const file = new File();
         this.showFile(file);
-    },
+    }
 
     showFile(file) {
         App.trigger('file:show', file);
         this.file = file;
         this.editorView.refresh();
         this.editorView.setValue(file.get('text'));
-    },
+    }
 
     save() {
         const text = this.editorView.getValue();
@@ -35,17 +35,17 @@ export const Controller = Marionette.Object.extend({
             App.savingOn();
             this.file.save().then(() => App.savingOff());
         }
-    },
+    }
 
     isDirty() {
         return this.file && this.normalizeText(this.file.get('text')) !== this.normalizeText(this.editorView.getValue());
-    },
+    }
 
     normalizeText(text) { // for Windows
         return text.replace(/(\r\n|\r)/gm, '\n');
-    },
+    }
 
     getValue() {
         return this.editorView.getValue();
-    },
-});
+    }
+}

@@ -10,11 +10,9 @@ import { HeaderView } from './main/header-view.js';
 import { HelpView } from './main/help-view.js';
 import { Router } from './main/router.js';
 import { Controller as ResultController } from './result/result-controller.js';
+import { Emitter } from './util/events.js';
 import { Keys } from './util/keys.js';
 import { snakeToCamel } from './util/util.js';
-
-// Views name a template function, which returns markup from html``
-Marionette.Renderer.render = (template, data) => String(template(data));
 
 $.ajaxSetup({
     beforeSend(xhr, settings) {
@@ -30,12 +28,22 @@ $.ajaxSetup({
     },
 });
 
-const Application = Marionette.Application.extend({
+// Attaches a rendered view to the page, then tells it so: some views can only
+// measure themselves once they are in the document.
+const mount = (selector, view) => {
+    document.querySelector(selector).append(view.render().el);
+    view.onAttach?.();
+    return view;
+};
 
-    fileStores: {},
+// The console itself: the configuration index.gsp passes to start(), the file
+// stores, the three controllers and the commands the views send through
+// execute().
+class ConsoleApp extends Emitter {
 
-    // Marionette 3.x: onBeforeStart receives (app, options)
-    onBeforeStart(app, options = {}) {
+    fileStores = {};
+
+    start(options = {}) {
         this.data = options || {};
 
         for (const [k, v] of Object.entries(this.data)) {
@@ -57,34 +65,35 @@ const Application = Marionette.Application.extend({
         this.data.shortcuts[`${modifier}-s`] = 'Save';
         this.data.shortcuts['Esc'] = 'Clear output';
 
-        // Marionette 3.x: Create regions directly
-        this.headerRegion = new Marionette.Region({el: '#header'});
-        this.mainRegion = new Marionette.Region({el: '#main-content'});
-        this.healthRegion = new Marionette.Region({el: '#health-region'});
-
         this.settings = getSettings();
         this.editorController = new EditorController();
         this.filesController = new FilesController();
         this.resultController = new ResultController();
         this.router = new Router();
 
-        this.contentView = new ContentView({
+        this.contentView = mount('#main-content', new ContentView({
             editorView: this.editorController.editorView,
             resultsView: this.resultController.resultsView,
             scriptsView: this.filesController.scriptsView,
-        });
-
-        this.mainRegion.show(this.contentView);
+        }));
         this.contentView.refresh();
 
-        this.helpView = new HelpView();
+        this.helpView = mount('#health-region', new HelpView());
         this.helpView.on('toggle:help', () => this.handleHelp());
-        this.healthRegion.show(this.helpView);
 
         this.on('file:deleted', this.onFileDeleted);
-    },
 
-    // Marionette 3.x: Replace commands.setHandler with direct execute method
+        mount('#header', new HeaderView());
+
+        this._initKeybindings();
+
+        this.showTheme();
+        this.settings.on('change:theme', this.showTheme, this);
+
+        this.router.start();
+        $('body').css('visibility', 'visible');
+    }
+
     execute(command, ...args) {
         switch (command) {
             case 'save': return this.handleSave();
@@ -98,31 +107,31 @@ const Application = Marionette.Application.extend({
             case 'toggleScripts': return this.handleToggleScripts();
             case 'toggleResults': return this.handleToggleResults();
         }
-    },
+    }
 
     handleExecute() {
         const input = this.editorController.getValue();
         this.resultController.execute(input);
-    },
+    }
 
     handleClear() {
         this.resultController.clear();
-    },
+    }
 
     handleNew() {
         if (this._okToCloseCurrentFile()) {
             this.router.showNew();
             this.editorController.newFile();
         }
-    },
+    }
 
     _okToCloseCurrentFile() {
         return !App.settings.get('editor.warnBeforeExit') || !this.editorController.isDirty() || confirm('Are you sure? You have unsaved changes.');
-    },
+    }
 
     handleSave() {
         this.editorController.save();
-    },
+    }
 
     handleSaveAs() {
         const text = this.editorController.getValue();
@@ -151,19 +160,19 @@ const Application = Marionette.Application.extend({
                 });
             }
         });
-    },
+    }
 
     getActiveFile() {
         return this.editorController.file;
-    },
+    }
 
     getActiveCollection() {
         return this.filesController.collection;
-    },
+    }
 
     handleHelp() {
-        this.healthRegion.$el.toggleClass('d-none');
-    },
+        $('#health-region').toggleClass('d-none');
+    }
 
     handleOpenFile(store, name) {
         const dfd = getFile(store, name);
@@ -180,7 +189,7 @@ const Application = Marionette.Application.extend({
             alert(error);
             this.editorController.newFile();
         });
-    },
+    }
 
     handleShowFile(file) {
         if (this._okToCloseCurrentFile()) {
@@ -189,37 +198,23 @@ const Application = Marionette.Application.extend({
                 this.router.showFile(file);
             });
         }
-    },
+    }
 
     handleToggleScripts() {
         this.settings.toggle('layout.west.isClosed');
         this.settings.save();
-    },
+    }
 
     handleToggleResults() {
         this.contentView.toggleResults();
-    },
+    }
 
     onFileDeleted(file) {
         if (this.getActiveFile().id === file.id) {
             this.router.showNew();
             this.editorController.newFile();
         }
-    },
-
-    onStart(data) {
-        this.headerRegion.show(new HeaderView());
-
-        this._initKeybindings();
-
-        this.showTheme();
-        this.settings.on('change:theme', this.showTheme, this);
-
-        if (globalThis.Backbone?.history) {
-            Backbone.history.start({pushState: false});
-        }
-        $('body').css('visibility', 'visible');
-    },
+    }
 
     _initKeybindings() {
         // Document-wide so the shortcuts work with focus anywhere — the scripts
@@ -238,7 +233,7 @@ const Application = Marionette.Application.extend({
         Keys.global(event => event.key === 'Escape', () => {
             this.execute('clear');
         });
-    },
+    }
 
     createLink(action, params) {
         let link = `${this.data.baseUrl}/${action}`;
@@ -246,7 +241,7 @@ const Application = Marionette.Application.extend({
             link += '?' + $.param(params, true);
         }
         return link;
-    },
+    }
 
     showTheme() {
         const theme = this.settings.get('theme');
@@ -254,31 +249,31 @@ const Application = Marionette.Application.extend({
         // are independent of it, so adding one costs no stylesheet work.
         $('body').attr('data-theme', theme);
         $('body').attr('data-chrome', chromeFor(theme));
-    },
+    }
 
     savingOn() {
         $('.navbar .saving').fadeIn(100);
-    },
+    }
 
     savingOff() {
         $('.navbar .saving').fadeOut(100);
-    },
+    }
 
     addFileStore(fileStore) {
         this.fileStores[fileStore.storeName] = fileStore;
-    },
+    }
 
     getFileStoreByName(storeName) {
         return this.fileStores[storeName];
-    },
+    }
 
     getAllFileStores() {
         return _.values(this.fileStores);
-    },
+    }
 
     removeFileStore(fileStore) {
         delete this.fileStores[fileStore.storeName];
-    },
-});
+    }
+}
 
-export const App = new Application();
+export const App = new ConsoleApp();

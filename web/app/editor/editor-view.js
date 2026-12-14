@@ -8,33 +8,32 @@ import { EditorView as CodeMirror, highlightActiveLine, highlightActiveLineGutte
 import { groovy } from 'codemirror-lang-groovy';
 
 import { App } from '../app.js';
+import { View } from '../util/view.js';
 import { implicitVarCompletions } from './completions.js';
 import { editor } from './templates.js';
 import { themeFor } from './themes.js';
 
-export const EditorView = Marionette.View.extend({
+export class EditorView extends View {
 
-    template: editor,
-
-    events: {
-        'click button.open': 'onOpenClick',
-        'click button.execute': 'onExecuteClick',
-        'click button.new': 'onNewClick',
-        'click button.save': 'onSaveClick',
-        'click a.save-as': 'onSaveAsClick',
-    },
-
-    initialize() {
+    constructor(options) {
+        super({
+            ...options,
+            template: editor,
+            attributes: {id: 'editor'},
+            events: {
+                'click button.open': 'onOpenClick',
+                'click button.execute': 'onExecuteClick',
+                'click button.new': 'onNewClick',
+                'click button.save': 'onSaveClick',
+                'click a.save-as': 'onSaveAsClick',
+            },
+        });
         this.listenTo(App.settings, 'change:theme', this.setTheme);
-    },
-
-    attributes: {
-        id: 'editor',
-    },
+    }
 
     onRender() {
         this.initEditor();
-    },
+    }
 
     initEditor() {
         this.themeCompartment = new Compartment();
@@ -72,57 +71,53 @@ export const EditorView = Marionette.View.extend({
         });
         textarea.remove();
         this.editor.focus();
-    },
+    }
 
     themeExtension() {
         return themeFor(App.settings.get('theme')).extension();
-    },
+    }
 
     setTheme() {
         this.editor.dispatch({effects: this.themeCompartment.reconfigure(this.themeExtension())});
-    },
+    }
 
     getValue() {
         return this.editor.state.doc.toString();
-    },
+    }
 
     refresh() {
         this.editor.requestMeasure();
-    },
+    }
 
     setValue(text) {
         this.editor.dispatch({
             changes: {from: 0, to: this.editor.state.doc.length, insert: text},
         });
         this.editor.focus();
-    },
+    }
 
     onOpenClick(event) {
         event.preventDefault();
         App.execute('toggleScripts');
-    },
+    }
 
     onNewClick(event) {
         event.preventDefault();
         App.execute('new');
-    },
+    }
 
     onSaveClick(event) {
         event.preventDefault();
         App.execute('save');
-    },
+    }
 
     onSaveAsClick(event) {
         event.preventDefault();
         App.execute('saveAs');
-    },
+    }
 
     onExecuteClick(event) {
         event.preventDefault();
         App.execute('execute');
-    },
-
-    onShow() {
-        this.editor.focus();
-    },
-});
+    }
+}

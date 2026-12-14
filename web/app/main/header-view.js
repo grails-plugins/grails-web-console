@@ -1,18 +1,14 @@
 import { App } from '../app.js';
+import { View } from '../util/view.js';
 import { SettingsView } from './settings-view.js';
 import { header } from './templates.js';
 
-export const HeaderView = Marionette.View.extend({
+export class HeaderView extends View {
 
-    template: header,
-
-    attributes: {
-        class: 'navbar fixed-top',
-    },
-
-    initialize() {
+    constructor(options) {
+        super({...options, template: header, className: 'navbar fixed-top'});
         this.listenTo(App, 'file:show', this.onFileShow);
-    },
+    }
 
     onFileShow(file) {
         const name = file.get('name');
@@ -21,15 +17,15 @@ export const HeaderView = Marionette.View.extend({
         } else {
             this.$('.title span').addClass('d-none');
         }
-    },
+    }
 
     onRender() {
         this.settingsView = new SettingsView({model: App.settings});
         this.$('.settings-btn-group').append(this.settingsView.render().$el);
         this.settingsView.render();
-    },
+    }
 
     onDestroy() {
         this.settingsView.destroy();
-    },
-});
+    }
+}

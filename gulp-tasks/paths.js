@@ -55,14 +55,6 @@ const vendorJsAssets = [
         src: './node_modules/backbone/backbone-min.js',
         publicPath: '/vendor/js/libs/backbone-min.js',
     },
-    {
-        src: './node_modules/backbone.radio/build/backbone.radio.min.js',
-        publicPath: '/vendor/js/libs/backbone.radio.min.js',
-    },
-    {
-        src: './node_modules/backbone.marionette/lib/backbone.marionette.min.js',
-        publicPath: '/vendor/js/libs/backbone.marionette.min.js',
-    },
 ];
 
 export const paths = {

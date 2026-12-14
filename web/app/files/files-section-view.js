@@ -1,26 +1,21 @@
 import { File } from '../entities/file-model.js';
+import { View } from '../util/view.js';
 import { ScriptsView } from './scripts-view.js';
 import { filesSection } from './templates.js';
 
-export const FilesSectionView = Marionette.View.extend({
+export class FilesSectionView extends View {
 
-    template: filesSection,
+    constructor(options) {
+        super({
+            ...options,
+            template: filesSection,
+            className: 'modal-dialog files-section-view',
+            events: {
+                'submit form.file-info': 'onSave',
+                'click button.save': 'onSave',
+            },
+        });
 
-    regions: {
-        filePathRegion: '.file-path-region',
-        storeRegion: '.store',
-    },
-
-    attributes: {
-        'class': 'modal-dialog files-section-view',
-    },
-
-    events: {
-        'submit form.file-info': 'onSave',
-        'click button.save': 'onSave',
-    },
-
-    initialize(options) {
         this.scriptsView = new ScriptsView({
             collection: this.collection,
             showDelete: false,
@@ -29,15 +24,19 @@ export const FilesSectionView = Marionette.View.extend({
 
         this.listenTo(this.scriptsView, 'render', this.resize);
         this.listenTo(this.scriptsView, 'file:selected', this.onFileSelected);
-    },
+    }
 
     onRender() {
-        this.showChildView('storeRegion', this.scriptsView);
-    },
+        this.$('.store').empty().append(this.scriptsView.render().el);
+    }
+
+    onDestroy() {
+        this.scriptsView.destroy();
+    }
 
     onFileSelected(file) {
         this.setName(file.get('name'));
-    },
+    }
 
     resize() {
         if (this.$el.is(':visible')) {
@@ -52,7 +51,7 @@ export const FilesSectionView = Marionette.View.extend({
             const filesWrapperHeight = filesBodyHeight - this.$('.files-body div.store .scripts > .btn-toolbar').outerHeight() - this.$('.files-body div.store .scripts > .folder').outerHeight();
             this.$('.files-body div.store .scripts > .files-wrapper').height(filesWrapperHeight);
         }
-    },
+    }
 
     onSave(event) {
         event.preventDefault();
@@ -76,9 +75,9 @@ export const FilesSectionView = Marionette.View.extend({
             file.store = store;
             this.trigger('save', file);
         }
-    },
+    }
 
     setName(name) {
         this.$('input.file-name').val(name);
-    },
-});
+    }
+}

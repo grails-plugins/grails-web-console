@@ -153,8 +153,6 @@ const loadBrowserLibraries = context => {
     'node_modules/jquery/dist/jquery.min.js',
     'node_modules/underscore/underscore-min.js',
     'node_modules/backbone/backbone-min.js',
-    'node_modules/backbone.radio/build/backbone.radio.min.js',
-    'node_modules/backbone.marionette/lib/backbone.marionette.min.js',
   ].forEach(file => loadScript(resolveFromRoot(file), context));
 };
 
@@ -191,7 +189,6 @@ const run = async () => {
   global.jQuery = window.jQuery;
   global._ = window._;
   global.Backbone = window.Backbone;
-  global.Marionette = window.Marionette;
 
   installStubs(window);
   const env = installJasmine(window);

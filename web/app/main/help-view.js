@@ -1,20 +1,30 @@
 import { App } from '../app.js';
+import { View } from '../util/view.js';
 import { help } from './templates.js';
 
-export const HelpView = Marionette.View.extend({
+export class HelpView extends View {
 
-    template: help,
+    constructor(options) {
+        super({
+            ...options,
+            template: help,
+            className: 'full-height help-view',
+            events: {
+                'click .close-it': 'onCloseClick',
+            },
+        });
+    }
 
-    triggers: {
-        'click .close-it': 'toggle:help',
-    },
-
-    className: 'full-height help-view',
+    onCloseClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.trigger('toggle:help');
+    }
 
     serializeData() {
         return {
             implicitVars: App.data.implicitVars,
             shortcuts: App.data.shortcuts,
         };
-    },
-});
+    }
+}

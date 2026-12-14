@@ -1,39 +1,52 @@
 import { App } from '../app.js';
 import { Keys } from '../util/keys.js';
 import { padRight } from '../util/util.js';
+import { View } from '../util/view.js';
 import { ResultView } from './result-view.js';
 import { results } from './templates.js';
 
-export const ResultCollectionView = Marionette.CompositeView.extend({
+// The results pane: a toolbar, the welcome text, one ResultView per execution
+// in .inner, and the prompt for running a line inline.
+export class ResultCollectionView extends View {
 
-    template: results,
+    constructor(options) {
+        super({
+            ...options,
+            template: results,
+            className: 'results-view',
+            events: {
+                'click .clear': 'onClearClick',
+                'click .close-it': 'onCloseClick',
+            },
+        });
 
-    attributes: {
-        class: 'results-view',
-    },
+        this.children = [];
 
-    childViewContainer: '.inner',
-
-    events: {
-        'click .clear': 'onClearClick',
-        'click .close-it': 'onCloseClick',
-        'submit .prompt-form': 'onPromptSubmit',
-    },
-
-    childView: function () {
-        return ResultView;
-    },
-
-    onAddChild(childView) {
-        // Delay scroll to allow the view to render
-        _.defer(() => this.scrollToResultView(childView));
-    },
-
-    initialize() {
         this.listenTo(App.settings, 'change:results.wrapText', this.setWrap);
         this.listenTo(App.settings, 'change:results.showInput', this.setShowInput);
-        this.listenTo(this, 'childview:complete', this.scrollToResultView);
-    },
+        this.listenTo(this.collection, 'add', this.addChild);
+        this.listenTo(this.collection, 'reset', this.renderChildren);
+    }
+
+    // Rendered when first shown and appended to as results arrive; a reset
+    // removes them but keeps the rest of the pane, as cleared.
+    renderChildren() {
+        this.children.forEach(child => {
+            this.stopListening(child);
+            child.destroy();
+        });
+        this.children = [];
+        this.collection.each(model => this.addChild(model));
+    }
+
+    addChild(model) {
+        const child = new ResultView({model});
+        this.children.push(child);
+        this.listenTo(child, 'complete', this.scrollToResultView);
+        this.$('.inner').append(child.render().el);
+        // once the browser has laid it out
+        setTimeout(() => this.scrollToResultView(child));
+    }
 
     scrollToResultView(resultView) {
         if (!(resultView && resultView.$el && resultView.$el.length)) {
@@ -41,17 +54,18 @@ export const ResultCollectionView = Marionette.CompositeView.extend({
         }
         const scroll = resultView.$el.position().top + resultView.$el.height() + this.$('.script-result-section').scrollTop();
         this.$('.script-result-section').animate({scrollTop: scroll});
-    },
+    }
 
     setWrap() {
         this.$('.script-result-section').toggleClass('wrap', App.settings.get('results.wrapText'));
-    },
+    }
 
     setShowInput() {
         this.$('.script-result-section').toggleClass('hide-input', !App.settings.get('results.showInput'));
-    },
+    }
 
     onRender() {
+        this.renderChildren();
         this.setWrap();
         this.setShowInput();
 
@@ -73,25 +87,29 @@ export const ResultCollectionView = Marionette.CompositeView.extend({
                 this.onDownKeyPress(event);
             }
         });
-    },
+    }
+
+    onDestroy() {
+        this.children.forEach(child => child.destroy());
+    }
 
     onClearClick(event) {
         event.preventDefault();
         App.execute('clear');
-    },
+    }
 
     onCloseClick(event) {
         event.preventDefault();
         App.execute('toggleResults');
-    },
+    }
 
     onUpKeyPress(event) {
         this.trigger('upKeyPress');
-    },
+    }
 
     onDownKeyPress(event) {
         this.trigger('downKeyPress');
-    },
+    }
 
     setPromptText(text) {
         this.$('.prompt').val(text);
@@ -99,7 +117,7 @@ export const ResultCollectionView = Marionette.CompositeView.extend({
         if (text) {
             prompt.setSelectionRange(text.length, text.length);
         }
-    },
+    }
 
     onExecute(event) {
         const input = this.$('.prompt').val();
@@ -113,11 +131,11 @@ export const ResultCollectionView = Marionette.CompositeView.extend({
             this.$('.prompt').height(0);
             this.$('.prompt').height(this.$('.prompt')[0].scrollHeight);
         }
-    },
+    }
 
     clear() {
         this.$('.script-result.welcome').remove();
-    },
+    }
 
     serializeData() {
         const implicitVars = Object.entries(App.data.implicitVars ?? {}).map(([k, v]) => padRight(`  ${k}`, 20) + v);
@@ -129,5 +147,5 @@ export const ResultCollectionView = Marionette.CompositeView.extend({
             implicitVars,
             shortcuts,
         };
-    },
-});
+    }
+}

@@ -1,21 +1,13 @@
 import { App } from '../app.js';
 import { Splitter } from '../util/splitter.js';
+import { View } from '../util/view.js';
 import { content } from './templates.js';
 
-export const ContentView = Marionette.View.extend({
+export class ContentView extends View {
 
-    template: content,
+    constructor(options) {
+        super({...options, template: content, className: 'full-height'});
 
-    attributes: {
-        class: 'full-height',
-    },
-
-    regions: {
-        centerRegion: '.center',
-        westRegion: '.outer-west',
-    },
-
-    initialize(options) {
         this.listenTo(App.settings, 'change:orientation', this.updateInnerLayout);
         this.listenTo(App.settings, 'change:results.showPane', this.updateInnerLayout);
         this.listenTo(App.settings, 'change:layout.west.isClosed', this.updateOuterLayout);
@@ -23,30 +15,31 @@ export const ContentView = Marionette.View.extend({
         this.editorView = options.editorView;
         this.resultsView = options.resultsView;
         this.scriptsView = options.scriptsView;
-    },
+    }
 
     onRender() {
         this.initLayout();
 
-        this.showChildView('centerRegion', this.editorView);
-        this.showChildView('westRegion', this.scriptsView);
+        this.$('.center').empty().append(this.editorView.render().el);
+        this.$('.outer-west').empty().append(this.scriptsView.render().el);
 
         this.resultsView.render();
 
         this.updateInnerLayout();
-    },
+    }
 
-    // onRender fires before the view is in the document, so the panes cannot
-    // measure their container yet; percentage sizes only resolve once attached.
+    // onRender runs before the view is in the document, so the panes cannot
+    // measure their container yet; percentage sizes only resolve once the app
+    // has attached it and called this.
     onAttach() {
         this.updateOuterLayout();
         this.updateInnerLayout();
-    },
+    }
 
     refresh() {
         this.editorView.refresh();
         this.updateInnerLayout();
-    },
+    }
 
     initLayout() {
         // west (scripts) | everything else
@@ -92,13 +85,13 @@ export const ContentView = Marionette.View.extend({
         if (App.settings.get('layout.west.isClosed')) {
             this.layoutOuter.hide();
         }
-    },
+    }
 
     toggleScripts() {
         App.settings.set('layout.west.isClosed', !this.layoutOuter.isHidden());
         App.settings.save();
         this.updateOuterLayout();
-    },
+    }
 
     updateOuterLayout() {
         if (App.settings.get('layout.west.isClosed')) {
@@ -106,13 +99,13 @@ export const ContentView = Marionette.View.extend({
         } else {
             this.layoutOuter.show();
         }
-    },
+    }
 
     toggleResults() {
         App.settings.set('results.showPane', !App.settings.get('results.showPane'));
         App.settings.save();
         this.updateInnerLayout();
-    },
+    }
 
     updateInnerLayout() {
         if (!App.settings.get('results.showPane')) {
@@ -132,5 +125,5 @@ export const ContentView = Marionette.View.extend({
             this.layoutSouth.show();
         }
         this.editorView.refresh();
-    },
-});
+    }
+}

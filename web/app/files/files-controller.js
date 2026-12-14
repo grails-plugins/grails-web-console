@@ -1,12 +1,14 @@
 import { App } from '../app.js';
 import { FileCollection } from '../entities/file-collection.js';
+import { Emitter } from '../util/events.js';
 import { Modal } from '../util/modal.js';
 import { FilesSectionView } from './files-section-view.js';
 import { ScriptsView } from './scripts-view.js';
 
-export const Controller = Marionette.Object.extend({
+export class Controller extends Emitter {
 
-    initialize() {
+    constructor() {
+        super();
         this.collection = new FileCollection();
 
         this.listenTo(App, 'file:created', file => {
@@ -16,11 +18,11 @@ export const Controller = Marionette.Object.extend({
         this.scriptsView = new ScriptsView({
             collection: this.collection,
         });
-    },
+    }
 
     fetchScripts(store, path) {
         return this.collection.fetchByStoreAndPath(store, path);
-    },
+    }
 
     promptForNewFile(store, path) {
         const dfd = $.Deferred();
@@ -48,5 +50,5 @@ export const Controller = Marionette.Object.extend({
         view.on('destroy', () => dfd.resolve());
 
         return dfd.promise();
-    },
-});
+    }
+}

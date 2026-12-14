@@ -1,35 +1,34 @@
+import { View } from '../util/view.js';
 import { result } from './templates.js';
 
-export const ResultView = Marionette.View.extend({
+export class ResultView extends View {
 
-    template: result,
-
-    attributes: {
-        class: 'script-result',
-    },
-
-    modelEvents: {
-        change: 'render',
-    },
-
-    events: {
-        'click .result .toggle': 'onToggleClick',
-    },
+    constructor(options) {
+        super({
+            ...options,
+            template: result,
+            className: 'script-result',
+            events: {
+                'click .result .toggle': 'onToggleClick',
+            },
+        });
+        this.listenTo(this.model, 'change', this.render);
+    }
 
     onRender() {
         if (!this.model.get('loading')) {
             if (!this.model.isSuccess()) {
                 this.$el.addClass('stacktrace');
             }
-            this.trigger('complete');
+            this.trigger('complete', this);
         }
-    },
+    }
 
     onToggleClick(event) {
         event.preventDefault();
         const $el = $(event.currentTarget);
         $el.closest('.tree-item').toggleClass('open');
-    },
+    }
 
     serializeData() {
         const json = this.model.toJSON();
@@ -43,7 +42,7 @@ export const ResultView = Marionette.View.extend({
         }
 
         return json;
-    },
+    }
 
     convertTreeNode(node) {
         // TODO fix for nested nodes
@@ -54,5 +53,5 @@ export const ResultView = Marionette.View.extend({
         } else {
             return {name: node};
         }
-    },
-});
+    }
+}

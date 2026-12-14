@@ -1,24 +1,22 @@
 import { App } from '../app.js';
+import { View } from '../util/view.js';
 import { settings } from './templates.js';
 
-export const SettingsView = Marionette.View.extend({
+export class SettingsView extends View {
 
-    template: settings,
-
-    events: {
-        'click .setting': 'onSettingClick',
-        'click .help': 'onHelpClick',
-    },
-
-    tagName: 'ul',
-
-    attributes: {
-        'class': 'dropdown-menu dropdown-menu-end settings',
-    },
-
-    initialize() {
+    constructor(options) {
+        super({
+            ...options,
+            template: settings,
+            tagName: 'ul',
+            className: 'dropdown-menu dropdown-menu-end settings',
+            events: {
+                'click .setting': 'onSettingClick',
+                'click .help': 'onHelpClick',
+            },
+        });
         this.listenTo(this.model, 'change', this.render);
-    },
+    }
 
     onRender() {
         this.$('.orientation-horizontal').toggleClass('selected', this.model.get('orientation') === 'horizontal');
@@ -33,7 +31,7 @@ export const SettingsView = Marionette.View.extend({
             const $el = $(el);
             $el.toggleClass('selected', this.model.get('theme') === $el.data('theme'));
         });
-    },
+    }
 
     onSettingClick(event) {
         event.preventDefault();
@@ -59,11 +57,11 @@ export const SettingsView = Marionette.View.extend({
             this.model.set('theme', $el.data('theme'));
         }
         this.model.save();
-    },
+    }
 
     onHelpClick(event) {
         event.preventDefault();
         event.stopPropagation();
         App.execute('help');
-    },
-});
+    }
+}
