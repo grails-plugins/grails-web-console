@@ -5,7 +5,7 @@ import grails.plugins.*
 class WebConsoleGrailsPlugin extends Plugin {
 
     // the version or versions of Grails the plugin is designed for
-    def grailsVersion = "9.0.0 > *"
+    def grailsVersion = "9.0.0-M1 > *"
 
     // resources that are excluded from plugin packaging
     def pluginExcludes = [
