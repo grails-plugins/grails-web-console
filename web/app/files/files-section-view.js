@@ -20,6 +20,7 @@ export class FilesSectionView extends View {
             collection: this.collection,
             showDelete: false,
             showCollapse: false,
+            pickFiles: true,
         });
 
         this.listenTo(this.scriptsView, 'file:selected', this.onFileSelected);

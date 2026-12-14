@@ -22,6 +22,8 @@ export class ScriptsView extends View {
 
         this.showDelete = options.showDelete ?? true;
         this.showCollapse = options.showCollapse ?? true;
+        // In the save-as dialog a file is picked, not opened
+        this.pickFiles = options.pickFiles ?? false;
 
         this.listenTo(this.collection, 'fetching', () => {
             this.loading = true;
@@ -48,6 +50,8 @@ export class ScriptsView extends View {
 
         if (file.isDirectory()) {
             this.collection.fetchByStoreAndPath(file.store, file.getAbsolutePath());
+        } else if (this.pickFiles) {
+            this.trigger('file:selected', file);
         } else {
             App.execute('showFile', file);
         }
