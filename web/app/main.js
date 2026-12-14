@@ -1,5 +1,6 @@
-// The bundle's entry point. index.gsp starts the console with App.start(config)
-// on DOMContentLoaded, so the application is exposed as a global.
+// The bundle's entry point: starts the console with the configuration
+// index.gsp embeds as JSON. Module scripts run once the document is parsed,
+// so the element is there.
 import { App } from './app.js';
 
-window.App = App;
+App.start(JSON.parse(document.getElementById('console-config').textContent));

@@ -26,15 +26,11 @@
   <div id="main-content"></div>
   <div id="health-region" class="full-height d-none"></div>
 </div>
+<%-- The console's configuration, read by its module script. "<" is escaped so
+     no value can close the element early. --%>
+<script type="application/json" id="console-config"><%= (json as JSON).toString().replace('<', '\\u003c') %></script>
 <g:if test="${webjarsEnabled}"><g:render template="webjarsJs" /></g:if>
 <g:render template="js" />
-
-<script type="text/javascript" charset="utf-8">
-  // module scripts have run by DOMContentLoaded, so App is defined by then
-  document.addEventListener('DOMContentLoaded', function () {
-    App.start(<%= json as JSON %>);
-  });
-</script>
 
 </body>
 </html>
