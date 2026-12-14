@@ -5,7 +5,8 @@ import { File } from './file-model.js';
 
 // The files of one directory of one store, directories first. Fetching fires
 // fetching, then reset with the listing, or error if the store fails — which
-// the listing shows, so the promise resolves either way.
+// the listing shows, so the promise resolves either way. Only the latest fetch
+// counts: a slower answer to an earlier one is dropped.
 export class FileCollection extends Collection {
 
     store = 'local';
@@ -28,11 +29,18 @@ export class FileCollection extends Collection {
         this.store = store;
         this.path = path;
         this.trigger('fetching');
+        const fetch = this.latestFetch = {};
         const fileStore = App.getFileStoreByName(this.store);
         return fileStore.syncCollection(this)
-            .then(response => this.reset(fileStore.parseCollection(this, response)))
+            .then(response => {
+                if (fetch === this.latestFetch) {
+                    this.reset(fileStore.parseCollection(this, response));
+                }
+            })
             .catch(error => {
-                this.trigger('error', this, error);
+                if (fetch === this.latestFetch) {
+                    this.trigger('error', this, error);
+                }
             });
     }
 
