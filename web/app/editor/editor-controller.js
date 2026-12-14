@@ -33,7 +33,7 @@ export class Controller {
             App.execute('saveAs');
         } else {
             App.savingOn();
-            this.file.save().then(() => App.savingOff());
+            this.file.save().then(() => App.savingOff(), error => App.saveFailed(error));
         }
     }
 

@@ -14,20 +14,6 @@ import { Emitter } from './util/events.js';
 import { Keys } from './util/keys.js';
 import { snakeToCamel } from './util/util.js';
 
-$.ajaxSetup({
-    beforeSend(xhr, settings) {
-        if (!this.crossDomain && App.data) {
-            // Send Spring Security CSRF token if available
-            if (App.data.springSecurityCsrfToken && App.data.springSecurityCsrfHeader) {
-                xhr.setRequestHeader(App.data.springSecurityCsrfHeader, App.data.springSecurityCsrfToken);
-            // Also send console's own CSRF token if enabled
-            } else if (App.data.csrfToken) {
-                xhr.setRequestHeader('X-CSRFToken', App.data.csrfToken);
-            }
-        }
-    },
-});
-
 // Attaches a rendered view to the page, then tells it so: some views can only
 // measure themselves once they are in the document.
 const mount = (selector, view) => {
@@ -147,7 +133,7 @@ class ConsoleApp extends Emitter {
             path = file.getParent();
         }
 
-        this.filesController.promptForNewFile(store, path).done(file => {
+        this.filesController.promptForNewFile(store, path).then(file => {
             if (file) {
                 file.set('text', text);
 
@@ -157,9 +143,14 @@ class ConsoleApp extends Emitter {
                     this.editorController.showFile(file);
                     this.router.showFile(file);
                     this.trigger('file:created', file);
-                });
+                }, error => this.saveFailed(error));
             }
         });
+    }
+
+    saveFailed(error) {
+        this.savingOff();
+        alert(error);
     }
 
     getActiveFile() {
@@ -175,8 +166,7 @@ class ConsoleApp extends Emitter {
     }
 
     handleOpenFile(store, name) {
-        const dfd = getFile(store, name);
-        dfd.done(file => {
+        getFile(store, name).then(file => {
             if (file.isDirectory()) {
                 this.filesController.fetchScripts(file.store, file.getAbsolutePath());
                 this.editorController.newFile();
@@ -184,8 +174,7 @@ class ConsoleApp extends Emitter {
                 this.filesController.fetchScripts(file.store, file.getParent());
                 this.editorController.showFile(file);
             }
-        });
-        dfd.fail(error => {
+        }, error => {
             alert(error);
             this.editorController.newFile();
         });
@@ -193,10 +182,10 @@ class ConsoleApp extends Emitter {
 
     handleShowFile(file) {
         if (this._okToCloseCurrentFile()) {
-            file.fetch().done(() => {
+            file.fetch().then(() => {
                 this.editorController.showFile(file);
                 this.router.showFile(file);
-            });
+            }, error => alert(error));
         }
     }
 
@@ -268,7 +257,7 @@ class ConsoleApp extends Emitter {
     }
 
     getAllFileStores() {
-        return _.values(this.fileStores);
+        return Object.values(this.fileStores);
     }
 
     removeFileStore(fileStore) {

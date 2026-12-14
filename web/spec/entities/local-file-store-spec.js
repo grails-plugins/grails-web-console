@@ -29,13 +29,13 @@ describe('LocalFileStore', () => {
         expect(store.list().length).toBe(1);
     });
 
-    it('should work with sync', () => {
+    it('should work with sync', async () => {
         const file = new File({name: 'test-name', text: 'test-text'});
         file.store = 'local';
 
         expect(file.id).not.toBeDefined();
         spyOn(store, 'create').and.callThrough();
-        file.save();
+        await file.save();
 
         expect(store.list().length).toBe(1);
         expect(store.create).toHaveBeenCalled();
@@ -45,21 +45,27 @@ describe('LocalFileStore', () => {
         expect(file.get('name')).toBe('different');
 
         spyOn(store, 'find').and.callThrough();
-        file.fetch();
+        await file.fetch();
 
         expect(store.find).toHaveBeenCalled();
         expect(file.get('name')).toBe('test-name');
 
         spyOn(store, 'update').and.callThrough();
-        file.save();
+        await file.save();
 
         expect(store.list().length).toBe(1);
         expect(store.update).toHaveBeenCalled();
 
         spyOn(store, 'destroy').and.callThrough();
-        file.destroy();
+        await file.destroy();
 
         expect(store.list().length).toBe(0);
         expect(store.destroy).toHaveBeenCalled();
+    });
+
+    it('rejects a file it does not have', async () => {
+        const file = new File({id: '/missing.groovy'});
+        file.store = 'local';
+        await expectAsync(file.fetch()).toBeRejectedWith('File doesn\'t exist');
     });
 });

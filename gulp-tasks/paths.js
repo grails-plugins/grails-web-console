@@ -46,17 +46,6 @@ const moduleWebjars = [
 const vendorCssAssets = [
 ];
 
-const vendorJsAssets = [
-    {
-        src: './node_modules/underscore/underscore-min.js',
-        publicPath: '/vendor/js/libs/underscore-min.js',
-    },
-    {
-        src: './node_modules/backbone/backbone-min.js',
-        publicPath: '/vendor/js/libs/backbone-min.js',
-    },
-];
-
 export const paths = {
     favicon: 'img/grails.logo.png',
 
@@ -69,15 +58,8 @@ export const paths = {
                 `/css/app.${timestamp}.css`
             ],
         },
-        // classic scripts, loaded first
+        // the console's module script, bundled by esbuild
         js: {
-            debug: [],
-            release: [
-                `/js/vendor.${timestamp}.js`
-            ],
-        },
-        // the console's own module script, loaded after them
-        modules: {
             debug: [
                 '/js/app.js'
             ],
@@ -88,9 +70,7 @@ export const paths = {
     },
     vendor: {
         css: vendorCssAssets.map(asset => asset.publicPath),
-        js: vendorJsAssets.map(asset => asset.publicPath),
         cssAssets: vendorCssAssets,
-        jsAssets: vendorJsAssets,
         webjars,
         moduleWebjars,
     },

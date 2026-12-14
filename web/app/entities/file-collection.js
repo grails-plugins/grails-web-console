@@ -1,56 +1,58 @@
 import { App } from '../app.js';
+import { Collection } from '../util/model.js';
 import { Path } from '../util/path.js';
 import { File } from './file-model.js';
 
-export const FileCollection = Backbone.Collection.extend({
+// The files of one directory of one store, directories first. Fetching fires
+// fetching, then reset with the listing, or error if the store fails — which
+// the listing shows, so the promise resolves either way.
+export class FileCollection extends Collection {
 
-    // a function, not a method: Backbone reads model.prototype.idAttribute
-    model: function (attrs, options) {
-        const file = new File(attrs, options);
-        file.store = options.collection.store;
+    store = 'local';
+
+    path = '/';
+
+    constructor(models = []) {
+        super([], {comparator: file => file.get('type') + file.get('name')});
+        // after super(), so the models are built with this.store
+        this.reset(models);
+    }
+
+    createModel(attributes) {
+        const file = new File(attributes);
+        file.store = this.store;
         return file;
-    },
-
-    comparator(file) {
-        return file.get('type') + file.get('name');
-    },
-
-    store: 'local',
-
-    path: '/',
+    }
 
     fetchByStoreAndPath(store, path) {
         this.store = store;
         this.path = path;
         this.trigger('fetching');
-        return this.fetch({reset: true});
-    },
+        const fileStore = App.getFileStoreByName(this.store);
+        return fileStore.syncCollection(this)
+            .then(response => this.reset(fileStore.parseCollection(this, response)))
+            .catch(error => {
+                this.trigger('error', this, error);
+            });
+    }
 
     up() {
         return this.fetchByStoreAndPath(this.store, this.getParent());
-    },
+    }
 
     getParent() {
         return Path.getParent(this.path);
-    },
+    }
 
     hasParent() {
         return Path.hasParent(this.path);
-    },
+    }
 
     getCurrentDir() {
         return Path.getCurrentDir(this.path);
-    },
+    }
 
     getNormalizedPath() {
         return Path.getNormalized(this.path);
-    },
-
-    sync(method, collection, options) {
-        return App.getFileStoreByName(this.store).syncCollection(method, collection, options);
-    },
-
-    parse(response, options) {
-        return App.getFileStoreByName(this.store).parseCollection(this, response, options);
-    },
-});
+    }
+}

@@ -24,9 +24,8 @@ export class Controller extends Emitter {
         return this.collection.fetchByStoreAndPath(store, path);
     }
 
+    // Resolves with the file to save, or nothing if the dialog is dismissed
     promptForNewFile(store, path) {
-        const dfd = $.Deferred();
-
         const collection = new FileCollection();
 
         const view = new FilesSectionView({
@@ -42,13 +41,13 @@ export class Controller extends Emitter {
 
         view.$el.find('.file-name').focus();
 
-        view.on('save', file => {
-            dfd.resolveWith(null, [file]);
-            view.destroy();
+        return new Promise(resolve => {
+            view.on('save', file => {
+                resolve(file);
+                view.destroy();
+            });
+
+            view.on('destroy', () => resolve());
         });
-
-        view.on('destroy', () => dfd.resolve());
-
-        return dfd.promise();
     }
 }

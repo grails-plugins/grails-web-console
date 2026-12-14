@@ -29,27 +29,20 @@ const stampWriteTime = () => through.obj((file, encoding, callback) => {
 });
 
 export const build = async (isDebug, options) => {
-    let appSrc, jsPaths, modulePaths, cssSrc;
+    let appSrc, jsPaths, cssSrc;
     if (isDebug) {
         appSrc = './build/debug/**/*';
-        jsPaths = options.paths.vendor.js.concat(options.paths.app.js.debug);
-        modulePaths = options.paths.app.modules.debug;
+        jsPaths = options.paths.app.js.debug;
         cssSrc = options.paths.vendor.css.concat(options.paths.app.css.debug).map(path => options.webDir + path);
     } else {
         appSrc = './build/release/**/*';
         jsPaths = options.paths.app.js.release;
-        modulePaths = options.paths.app.modules.release;
         cssSrc = options.paths.vendor.css.concat(options.paths.app.css.release).map(path => options.webDir + path);
     }
 
-    // A release links one concatenated app.<timestamp>.js that already contains
-    // every vendor library (see concatJsTask), so copying them in individually
-    // would ship roughly a megabyte the page never requests. Debug links each
-    // library separately and still needs them on disk. Stylesheets are linked
-    // individually in both modes, so they are always copied.
+    // Vendor stylesheets are copied out of node_modules and linked individually
     const externalAssetStreams = [
         ...(options.paths.vendor.cssAssets || []),
-        ...(isDebug ? options.paths.vendor.jsAssets || [] : []),
     ].filter(asset => asset.src.startsWith('./node_modules/')).map(asset => {
         const destination = path.join(options.webDir, path.posix.dirname(asset.publicPath));
         return gulp.src(asset.src, { base: path.dirname(asset.src), encoding: false })
@@ -86,13 +79,9 @@ export const build = async (isDebug, options) => {
             .pipe(stampWriteTime())
             .pipe(gulp.dest(options.outputDir))),
 
-        // Classic scripts first, then the console's module script, which
-        // expects them as globals. Module scripts are deferred, so it runs once
-        // the document has been parsed.
-        writeFragment('_js.gsp', [
-            ...jsPaths.map(publicPath => tagFor(options.jsWrap, publicPath)),
-            ...modulePaths.map(publicPath => tagFor(options.moduleWrap, publicPath)),
-        ]),
+        // The console's module script. Module scripts are deferred, so it runs
+        // once the document has been parsed.
+        writeFragment('_js.gsp', jsPaths.map(publicPath => tagFor(options.moduleWrap, publicPath))),
 
         written(gulp.src(cssSrc)
             .pipe(wrapPath(options.relativeDir, options.cssWrap))

@@ -1,10 +1,12 @@
 import { App } from '../app.js';
+import { request } from '../util/http.js';
+import { Model } from '../util/model.js';
 
-export const Result = Backbone.Model.extend({
+export class Result extends Model {
 
     isSuccess() {
         return !this.get('exception') && !this.get('error');
-    },
+    }
 
     execute() {
         this.set('loading', true);
@@ -19,11 +21,9 @@ export const Result = Backbone.Model.extend({
             postData[App.data.springSecurityCsrfParameter] = App.data.springSecurityCsrfToken;
         }
 
-        const jqxhr = $.post(App.createLink('execute'), postData);
-
         console.info('Executing script...');
 
-        jqxhr.done(response => {
+        return request(App.createLink('execute'), {method: 'POST', form: postData}).then(response => {
             this.set({
                 loading: false,
                 totalTime: response.totalTime,
@@ -55,17 +55,12 @@ export const Result = Backbone.Model.extend({
             }
 
             console.info(`Script finished in ${response.totalTime} ms.`);
-        });
-
-        jqxhr.fail(() => {
-            const message = jqxhr.status
-                ? `Server returned ${jqxhr.status}: ${jqxhr.responseText}`
-                : 'Server not found.';
-            console.log(`%c${message}`, 'color:#ff5555');
+        }).catch(error => {
+            console.log(`%c${error.message}`, 'color:#ff5555');
             this.set({
                 loading: false,
-                error: message,
+                error: error.message,
             });
         });
-    },
-});
+    }
+}

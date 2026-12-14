@@ -46,13 +46,6 @@ export const less = () => {
         .pipe(gulp.dest('./build/debug/css/'));
 };
 
-// The classic scripts the bundle still expects as globals, in one file
-export const concatJsTask = () => {
-    return gulp.src(paths.vendor.jsAssets.map(asset => asset.src))
-        .pipe(concat(`vendor.${timestamp}.js`))
-        .pipe(gulp.dest('./build/release/js/'));
-};
-
 const concatCssTask = () => {
     return gulp.src(paths.app.css.debug.map(path => './build/debug' + path))
         .pipe(cleanCss({ keepBreaks: true }))
@@ -89,9 +82,8 @@ export const watch = (cb) => {
 };
 
 export const debug = gulp.series(clean, scripts, less);
-export const release = gulp.series(debug, concatJsTask, scriptsRelease, concatCssTask);
+export const release = gulp.series(debug, scriptsRelease, concatCssTask);
 
-export const concatJs = gulp.series(debug, concatJsTask);
 export const concatCss = gulp.series(debug, concatCssTask);
 
 export const grailsClean = gulp.series(grailsCleanTask);

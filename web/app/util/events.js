@@ -1,6 +1,6 @@
-// A minimal event emitter. on/off/trigger take the same arguments as
-// Backbone.Events — space-separated names and an optional context — so
-// listenTo works against either.
+// A minimal event emitter: on, off and trigger with space-separated event
+// names and an optional context, and listenTo/stopListening for subscriptions
+// one object holds on others.
 export class Emitter {
 
     on(names, callback, context) {

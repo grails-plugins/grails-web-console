@@ -37,7 +37,6 @@ const options = {
     relativeDir: './plugin/src/main/resources/public',
     webDir:      './plugin/src/main/resources/public/console/',
     faviconWrap: path => `<link rel="icon" type="image/png" href="\${resource(file: '${path}')}" />`,
-    jsWrap:      path => `<script type="text/javascript" src="\${resource(file: '${path}')}" ></script>`,
     moduleWrap:  path => `<script type="module" src="\${resource(file: '${path}')}" ></script>`,
     cssWrap:     path => `<link rel="stylesheet" media="screen" href="\${resource(file: '${path}')}" />`,
     webjarJsWrap:  webjar => `<script type="text/javascript" src="${webjarUrlExpression(webjar.name, webjar.file, webjar.defaultVersion)}" ></script>`,

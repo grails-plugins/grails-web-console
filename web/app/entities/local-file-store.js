@@ -15,15 +15,15 @@ export class LocalFileStore {
         this._load();
     }
 
-    syncFile(method, file, options) {
-        return this.sync(method, file, options);
+    syncFile(method, file) {
+        return this.sync(method, file);
     }
 
-    syncCollection(method, collection, options) {
-        return this.sync(method, collection, options);
+    syncCollection(collection) {
+        return this.sync('read', collection);
     }
 
-    parseCollection(collection, response, options) {
+    parseCollection(collection, response) {
         return response;
     }
 
@@ -32,7 +32,7 @@ export class LocalFileStore {
     }
 
     fetch() {
-        return _.values(this.data);
+        return Object.values(this.data);
     }
 
     find(file) {
@@ -81,7 +81,8 @@ export class LocalFileStore {
         }
     }
 
-    sync(method, file, options) {
+    // Works synchronously, so the change is stored by the time this returns
+    sync(method, file) {
         let resp;
         switch (method) {
             case 'read':
@@ -98,17 +99,7 @@ export class LocalFileStore {
                 break;
         }
 
-        const dfd = $.Deferred();
-
-        if (resp) {
-            dfd.resolveWith(this, [resp]);
-            options?.success?.(resp);
-        } else {
-            dfd.rejectWith(this, ['File doesn\'t exist']);
-            options?.error?.('File doesn\'t exist');
-        }
-
-        return dfd;
+        return resp ? Promise.resolve(resp) : Promise.reject('File doesn\'t exist');
     }
 }
 

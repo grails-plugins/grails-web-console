@@ -11,7 +11,7 @@ import { Emitter } from './events.js';
 //   }
 //
 // `events` maps 'type selector' to a method name or function, delegated from
-// the view's element as Backbone.View did. render() fills the element from
+// the view's element so it keeps working across re-renders. render() fills the element from
 // template(serializeData()) and calls onRender(); destroy() calls onDestroy(),
 // stops every listenTo subscription and removes the element.
 export class View extends Emitter {

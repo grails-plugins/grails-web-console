@@ -46,9 +46,9 @@ export class ResultView extends View {
 
     convertTreeNode(node) {
         // TODO fix for nested nodes
-        if (_.isArray(node)) {
+        if (Array.isArray(node)) {
             return node.map(it => this.convertTreeNode(it));
-        } else if (_.isObject(node)) {
+        } else if (node !== null && typeof node === 'object') {
             return Object.entries(node).map(([k, v]) => ({name: k, value: v}));
         } else {
             return {name: node};

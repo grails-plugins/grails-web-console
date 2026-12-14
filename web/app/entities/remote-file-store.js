@@ -1,33 +1,40 @@
 import { App } from '../app.js';
+import { request } from '../util/http.js';
 
 /*
 File store for files on the server.
 */
+
+const METHODS = {read: 'GET', create: 'POST', update: 'PUT', delete: 'DELETE'};
+
 export class RemoteFileStore {
 
     storeName = 'remote';
 
     displayName = 'Remote Storage';
 
-    syncFile(method, file, options) {
+    syncFile(method, file) {
         const url = file.isNew() ? App.createLink('file') : App.createLink('file', {path: file.get('id')});
-        return Backbone.sync(method, file, _.extend({url}, options)).then(null, this.parseErrorMessage);
+        const json = method === 'create' || method === 'update' ? file.toJSON() : undefined;
+        return request(url, {method: METHODS[method], json}).catch(error => {
+            throw this.parseErrorMessage(error);
+        });
     }
 
-    syncCollection(method, collection, options) {
+    syncCollection(collection) {
         const url = App.createLink('listFiles', {path: collection.getNormalizedPath() + '/'});
-        return Backbone.sync(method, collection, _.extend({url}, options));
+        return request(url);
     }
 
-    parseCollection(collection, response, options) {
+    parseCollection(collection, response) {
         collection.path = response.path; // path gets normalized
         return response.files;
     }
 
-    parseErrorMessage(jqxhr) {
+    parseErrorMessage(error) {
         let resp = null;
         try {
-            resp = JSON.parse(jqxhr.responseText);
+            resp = JSON.parse(error.responseText);
         } catch (ex) {
             // not JSON
         }

@@ -1,9 +1,9 @@
+import { Collection } from '../util/model.js';
 import { Result } from './result-model.js';
 
-export const ResultCollection = Backbone.Collection.extend({
+export class ResultCollection extends Collection {
 
-    // a function, not a method: Backbone reads model.prototype.idAttribute
-    model: function (attrs, options) {
-        return new Result(attrs, options);
-    },
-});
+    createModel(attributes) {
+        return new Result(attributes);
+    }
+}

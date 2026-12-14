@@ -44,7 +44,7 @@ export class ScriptsView extends View {
     onNameClick(event) {
         event.preventDefault();
         const fileId = $(event.currentTarget).closest('li').data('fileId');
-        const file = this.collection.findWhere({id: fileId});
+        const file = this.collection.findById(fileId);
 
         if (file.isDirectory()) {
             this.collection.fetchByStoreAndPath(file.store, file.getAbsolutePath());
@@ -74,9 +74,9 @@ export class ScriptsView extends View {
     onDeleteClick(event) {
         event.preventDefault();
         const fileId = $(event.currentTarget).closest('li').data('fileId');
-        const file = this.collection.findWhere({id: fileId});
+        const file = this.collection.findById(fileId);
         if (confirm('Are you sure you want to delete this file?')) {
-            file.destroy().done(() => App.trigger('file:deleted', file));
+            file.destroy().then(() => App.trigger('file:deleted', file), error => alert(error));
         }
     }
 
