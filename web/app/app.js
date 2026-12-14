@@ -85,7 +85,7 @@ class ConsoleApp extends Emitter {
         switch (command) {
             case 'save': return this.handleSave();
             case 'saveAs': return this.handleSaveAs();
-            case 'new': return this.handleNew();
+            case 'new': return this.handleNew(...args);
             case 'execute': return this.handleExecute();
             case 'clear': return this.handleClear();
             case 'help': return this.handleHelp();
@@ -105,14 +105,14 @@ class ConsoleApp extends Emitter {
         this.resultController.clear();
     }
 
-    handleNew() {
-        if (this._okToCloseCurrentFile()) {
+    handleNew({confirmed = false} = {}) {
+        if (confirmed || this.okToCloseCurrentFile()) {
             this.router.showNew();
             this.editorController.newFile();
         }
     }
 
-    _okToCloseCurrentFile() {
+    okToCloseCurrentFile() {
         return !App.settings.get('editor.warnBeforeExit') || !this.editorController.isDirty() || confirm('Are you sure? You have unsaved changes.');
     }
 
@@ -182,7 +182,7 @@ class ConsoleApp extends Emitter {
     }
 
     handleShowFile(file) {
-        if (this._okToCloseCurrentFile()) {
+        if (this.okToCloseCurrentFile()) {
             file.fetch().then(() => {
                 this.editorController.showFile(file);
                 this.router.showFile(file);

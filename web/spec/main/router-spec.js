@@ -1,3 +1,4 @@
+import { App } from '../../app/app.js';
 import { Router } from '../../app/main/router.js';
 
 describe('Router', () => {
@@ -7,6 +8,7 @@ describe('Router', () => {
         router = new Router();
         spyOn(router, 'newFile');
         spyOn(router, 'openFile');
+        spyOn(App, 'okToCloseCurrentFile').and.returnValue(true);
     });
 
     afterEach(() => {
@@ -50,6 +52,27 @@ describe('Router', () => {
             router.openFile.calls.reset();
         }
         expect(window.location.hash).toBe('#local:/100%25.groovy');
+    });
+
+    it('asks before leaving unsaved changes, and puts the URL back if told no', () => {
+        router.showFile({store: 'local', id: '/open.groovy'});
+        App.okToCloseCurrentFile.and.returnValue(false);
+
+        window.location.hash = 'local:/other.groovy';
+        router.onHashChange();
+
+        expect(App.okToCloseCurrentFile).toHaveBeenCalled();
+        expect(router.openFile).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe('#local:/open.groovy');
+    });
+
+    it('goes ahead once leaving is allowed', () => {
+        router.showFile({store: 'local', id: '/open.groovy'});
+
+        window.location.hash = 'new';
+        router.onHashChange();
+
+        expect(router.newFile).toHaveBeenCalled();
     });
 
     it('updates the fragment for a new file', () => {

@@ -19,18 +19,51 @@ const currentFragment = () => decode(window.location.hash.replace(/^#/, ''));
 // slashes are left readable.
 const encode = fragment => encodeURIComponent(fragment).replace(/%3A/gi, ':').replace(/%2F/gi, '/');
 
+// Each history entry the console makes records its position, so a back or
+// forward the user cancels can be undone by moving the same distance the
+// other way.
+const positionOf = state => state?.consolePosition;
+
 export class Router {
 
+    position = 0;
+
     start() {
+        this.position = positionOf(window.history.state) ?? 0;
+        this.mark(this.position);
         window.addEventListener('hashchange', this.onHashChange);
         this.load(currentFragment());
     }
 
+    mark(position) {
+        window.history.replaceState({...window.history.state, consolePosition: position}, '');
+    }
+
+    // Back, forward or an edited URL. Leaving a file with unsaved changes asks
+    // first, and if the answer is no, the URL is put back to match the editor.
     onHashChange = () => {
         const fragment = currentFragment();
-        if (fragment !== this.fragment) {
-            this.load(fragment);
+        if (fragment === this.fragment) {
+            return;
         }
+        const position = positionOf(window.history.state);
+        if (!App.okToCloseCurrentFile()) {
+            if (position !== undefined) {
+                // back to the entry the editor still shows; its fragment is
+                // this.fragment, so that hashchange is ignored
+                window.history.go(this.position - position);
+            } else {
+                window.history.replaceState(null, '', `#${encode(this.fragment ?? '')}`);
+                this.mark(this.position);
+            }
+            return;
+        }
+        if (position === undefined) {
+            this.mark(++this.position); // a URL typed or pasted in
+        } else {
+            this.position = position;
+        }
+        this.load(fragment);
     };
 
     load(fragment) {
@@ -47,7 +80,10 @@ export class Router {
     // for navigation.
     navigate(fragment) {
         this.fragment = fragment;
-        window.location.hash = encode(fragment);
+        if (window.location.hash.replace(/^#/, '') !== encode(fragment)) {
+            window.location.hash = encode(fragment);
+            this.mark(++this.position);
+        }
     }
 
     showFile(file) {
@@ -58,9 +94,10 @@ export class Router {
         this.navigate('new');
     }
 
+    // Reached only once leaving the current file is settled
     newFile() {
         App.getActiveCollection().fetchByStoreAndPath('local', '/'); // default
-        App.execute('new');
+        App.execute('new', {confirmed: true});
     }
 
     openFile(store, name) {
