@@ -30,7 +30,8 @@
 <g:render template="js" />
 
 <script type="text/javascript" charset="utf-8">
-  jQuery(function($){
+  // module scripts have run by DOMContentLoaded, so App is defined by then
+  document.addEventListener('DOMContentLoaded', function () {
     App.start(<%= json as JSON %>);
   });
 </script>

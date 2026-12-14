@@ -5,9 +5,12 @@ import { EditorView } from './editor-view.js';
 export class Controller {
 
     constructor() {
-        $(window).on('beforeunload', event => {
+        // Browsers show their own wording; the message only marks the page as
+        // having something to lose
+        window.addEventListener('beforeunload', event => {
             if (this.isDirty() && App.settings.get('editor.warnBeforeExit')) {
-                return 'You have unsaved changes.';
+                event.preventDefault();
+                event.returnValue = 'You have unsaved changes.';
             }
         });
 

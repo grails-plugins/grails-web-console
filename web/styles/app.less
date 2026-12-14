@@ -346,6 +346,9 @@ body {
   visibility: visible;
 }
 
+// The save-as dialog stacks header, body and footer in .modal-content, a flex
+// column; the body takes whatever height the dialog is resized to, and within it
+// the file list takes what the name field and the list's own toolbar leave.
 .files-section-view {
   width: 350px;
   max-width: calc(100vw - 2rem);
@@ -353,8 +356,12 @@ body {
   .modal-header {
   }
   .modal-body {
+    flex: 1 1 auto;
     height: 450px;
+    min-height: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
   }
   .modal-footer {
     margin-top: 0;
@@ -383,6 +390,19 @@ body {
   .files-body {
     overflow: auto;
     position: relative;
+  }
+  .files-body, .files-body .store, .files-body .scripts {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .files-body .scripts > .files-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .files-header, .files-body .scripts > .btn-toolbar, .files-body .scripts > .folder {
+    flex: none;
   }
 }
 

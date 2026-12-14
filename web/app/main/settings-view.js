@@ -19,42 +19,41 @@ export class SettingsView extends View {
     }
 
     onRender() {
-        this.$('.orientation-horizontal').toggleClass('selected', this.model.get('orientation') === 'horizontal');
-        this.$('.orientation-vertical').toggleClass('selected', this.model.get('orientation') === 'vertical');
-        this.$('.results-wrap').toggleClass('selected', this.model.get('results.wrapText'));
-        this.$('.show-files').toggleClass('selected', !this.model.get('layout.west.isClosed'));
-        this.$('.show-results').toggleClass('selected', this.model.get('results.showPane'));
-        this.$('.show-input').toggleClass('selected', this.model.get('results.showInput'));
-        this.$('.auto-import-domains').toggleClass('selected', this.model.get('editor.autoImportDomains'));
-        this.$('.warn-before-exit').toggleClass('selected', this.model.get('editor.warnBeforeExit'));
-        this.$('.theme').each((index, el) => {
-            const $el = $(el);
-            $el.toggleClass('selected', this.model.get('theme') === $el.data('theme'));
-        });
+        const select = (selector, selected) => this.$(selector).classList.toggle('selected', !!selected);
+        select('.orientation-horizontal', this.model.get('orientation') === 'horizontal');
+        select('.orientation-vertical', this.model.get('orientation') === 'vertical');
+        select('.results-wrap', this.model.get('results.wrapText'));
+        select('.show-files', !this.model.get('layout.west.isClosed'));
+        select('.show-results', this.model.get('results.showPane'));
+        select('.show-input', this.model.get('results.showInput'));
+        select('.auto-import-domains', this.model.get('editor.autoImportDomains'));
+        select('.warn-before-exit', this.model.get('editor.warnBeforeExit'));
+        for (const el of this.$$('.theme')) {
+            el.classList.toggle('selected', this.model.get('theme') === el.dataset.theme);
+        }
     }
 
-    onSettingClick(event) {
+    onSettingClick(event, el) {
         event.preventDefault();
         event.stopPropagation();
-        const $el = $(event.currentTarget);
-        if ($el.is('.orientation-horizontal')) {
+        if (el.matches('.orientation-horizontal')) {
             this.model.set('orientation', 'horizontal');
-        } else if ($el.is('.orientation-vertical')) {
+        } else if (el.matches('.orientation-vertical')) {
             this.model.set('orientation', 'vertical');
-        } else if ($el.is('.results-wrap')) {
+        } else if (el.matches('.results-wrap')) {
             this.model.toggle('results.wrapText');
-        } else if ($el.is('.show-results')) {
+        } else if (el.matches('.show-results')) {
             this.model.toggle('results.showPane');
-        } else if ($el.is('.show-files')) {
+        } else if (el.matches('.show-files')) {
             this.model.toggle('layout.west.isClosed');
-        } else if ($el.is('.show-input')) {
+        } else if (el.matches('.show-input')) {
             this.model.toggle('results.showInput');
-        } else if ($el.is('.auto-import-domains')) {
+        } else if (el.matches('.auto-import-domains')) {
             this.model.toggle('editor.autoImportDomains');
-        } else if ($el.is('.warn-before-exit')) {
+        } else if (el.matches('.warn-before-exit')) {
             this.model.toggle('editor.warnBeforeExit');
-        } else if ($el.is('.theme')) {
-            this.model.set('theme', $el.data('theme'));
+        } else if (el.matches('.theme')) {
+            this.model.set('theme', el.dataset.theme);
         }
         this.model.save();
     }

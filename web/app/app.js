@@ -10,6 +10,7 @@ import { HeaderView } from './main/header-view.js';
 import { HelpView } from './main/help-view.js';
 import { Router } from './main/router.js';
 import { Controller as ResultController } from './result/result-controller.js';
+import { $, fadeIn, fadeOut } from './util/dom.js';
 import { Emitter } from './util/events.js';
 import { Keys } from './util/keys.js';
 import { snakeToCamel } from './util/util.js';
@@ -17,7 +18,7 @@ import { snakeToCamel } from './util/util.js';
 // Attaches a rendered view to the page, then tells it so: some views can only
 // measure themselves once they are in the document.
 const mount = (selector, view) => {
-    document.querySelector(selector).append(view.render().el);
+    $(selector).append(view.render().el);
     view.onAttach?.();
     return view;
 };
@@ -77,7 +78,7 @@ class ConsoleApp extends Emitter {
         this.settings.on('change:theme', this.showTheme, this);
 
         this.router.start();
-        $('body').css('visibility', 'visible');
+        document.body.style.visibility = 'visible';
     }
 
     execute(command, ...args) {
@@ -162,7 +163,7 @@ class ConsoleApp extends Emitter {
     }
 
     handleHelp() {
-        $('#health-region').toggleClass('d-none');
+        $('#health-region').classList.toggle('d-none');
     }
 
     handleOpenFile(store, name) {
@@ -227,7 +228,7 @@ class ConsoleApp extends Emitter {
     createLink(action, params) {
         let link = `${this.data.baseUrl}/${action}`;
         if (params) {
-            link += '?' + $.param(params, true);
+            link += '?' + new URLSearchParams(params);
         }
         return link;
     }
@@ -236,16 +237,16 @@ class ConsoleApp extends Emitter {
         const theme = this.settings.get('theme');
         // The surrounding chrome only has a light and a dark variant; editor themes
         // are independent of it, so adding one costs no stylesheet work.
-        $('body').attr('data-theme', theme);
-        $('body').attr('data-chrome', chromeFor(theme));
+        document.body.dataset.theme = theme;
+        document.body.dataset.chrome = chromeFor(theme);
     }
 
     savingOn() {
-        $('.navbar .saving').fadeIn(100);
+        fadeIn($('.navbar .saving'), 100);
     }
 
     savingOff() {
-        $('.navbar .saving').fadeOut(100);
+        fadeOut($('.navbar .saving'), 100);
     }
 
     addFileStore(fileStore) {

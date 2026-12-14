@@ -9,7 +9,7 @@ import { implicitVarCompletions } from '../../app/editor/completions.js';
 describe('implicitVarCompletions', () => {
 
     beforeEach(() => {
-        App.data = $.extend({}, App.data, {implicitVars: {ctx: 'the Spring application context', config: 'the Grails configuration'}});
+        App.data = {...App.data, implicitVars: {ctx: 'the Spring application context', config: 'the Grails configuration'}};
     });
 
     // Completion results for the document `doc`, with the cursor where `|` is.

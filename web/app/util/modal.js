@@ -1,3 +1,5 @@
+import { createElement } from './dom.js';
+
 export const Modal = {
 
     /*
@@ -5,110 +7,105 @@ export const Modal = {
     options.resizable
     */
     showInModal(view, options = {}) {
-        const $el = $('<div class="modal" tabindex="-1" data-bs-backdrop="false"></div>').appendTo('body').html(view.render().el);
-        const modal = new bootstrap.Modal($el[0], {
+        const el = createElement('<div class="modal" tabindex="-1" data-bs-backdrop="false"></div>');
+        el.append(view.render().el);
+        document.body.append(el);
+        const modal = new bootstrap.Modal(el, {
             backdrop: false,
             keyboard: false,
         });
 
-        $el.on('shown.bs.modal', () => view.resize?.());
+        const header = el.querySelector('.modal-header');
+        const content = el.querySelector('.modal-content');
 
         // Bootstrap has no draggable or resizable modal, and these were the only
         // jQuery UI widgets the console used. Pointer capture makes both small
         // enough to do directly.
         if (options.draggable) {
-            Modal.makeDraggable($el.find('.modal-content'), $el.find('.modal-header'));
-            $el.find('.modal-header').css('cursor', 'move');
+            Modal.makeDraggable(content, header);
+            header.style.cursor = 'move';
         }
 
         if (options.resizable) {
-            Modal.makeResizable($el.find('.modal-content'), () => view.resize?.());
+            Modal.makeResizable(content);
         }
 
-        $el.find('.modal-header .btn-close').on('click', event => {
+        const dismiss = event => {
             event.preventDefault();
             view.destroy();
-        });
-
-        $el.find('.modal-footer .cancel').on('click', event => {
-            event.preventDefault();
-            view.destroy();
-        });
+        };
+        el.querySelector('.modal-header .btn-close')?.addEventListener('click', dismiss);
+        el.querySelector('.modal-footer .cancel')?.addEventListener('click', dismiss);
 
         view.on('destroy', () => modal.hide());
 
-        $el.on('hidden.bs.modal', () => $el.remove());
+        el.addEventListener('hidden.bs.modal', () => el.remove());
 
         modal.show();
 
-        return $el;
+        return el;
     },
 
-    // Drags $target by its $handle, switching the dialog to explicit positioning on
+    // Drags target by its handle, switching the dialog to explicit positioning on
     // first move so Bootstrap's centring does not fight the offsets.
-    makeDraggable($target, $handle) {
-        $handle.on('pointerdown', event => {
-            if ($(event.target).closest('button, a, input').length) {
+    makeDraggable(target, handle) {
+        handle.addEventListener('pointerdown', event => {
+            if (event.target.closest('button, a, input')) {
                 return;
             }
             event.preventDefault();
-            const original = event.originalEvent;
-            const rect = $target[0].getBoundingClientRect();
-            const startX = original.clientX;
-            const startY = original.clientY;
-            $target.css({position: 'fixed', margin: 0, left: rect.left, top: rect.top, width: rect.width});
-            const handle = event.currentTarget;
-            handle.setPointerCapture(original.pointerId);
+            const rect = target.getBoundingClientRect();
+            const startX = event.clientX;
+            const startY = event.clientY;
+            Object.assign(target.style, {position: 'fixed', margin: '0', left: `${rect.left}px`,
+                top: `${rect.top}px`, width: `${rect.width}px`});
+            handle.setPointerCapture(event.pointerId);
 
-            const onMove = moveEvent => {
-                const move = moveEvent.originalEvent;
-                $target.css({
-                    left: rect.left + (move.clientX - startX),
-                    top: rect.top + (move.clientY - startY),
-                });
+            const onMove = move => {
+                target.style.left = `${rect.left + (move.clientX - startX)}px`;
+                target.style.top = `${rect.top + (move.clientY - startY)}px`;
             };
 
-            const onUp = upEvent => {
-                try { handle.releasePointerCapture(upEvent.originalEvent.pointerId); } catch (e) { /* already released */ }
-                $(handle).off('pointermove', onMove);
-                $(handle).off('pointerup pointercancel', onUp);
+            const onUp = up => {
+                try { handle.releasePointerCapture(up.pointerId); } catch (e) { /* already released */ }
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onUp);
+                handle.removeEventListener('pointercancel', onUp);
             };
 
-            $(handle).on('pointermove', onMove);
-            $(handle).on('pointerup pointercancel', onUp);
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
         });
     },
 
-    // Adds a bottom-right grip that resizes $target, calling onResize as it goes.
-    makeResizable($target, onResize) {
-        const $grip = $('<div class="modal-resize-grip"></div>').appendTo($target);
-        $grip.on('pointerdown', event => {
+    // Adds a bottom-right grip that resizes target. Its contents lay
+    // themselves out with flexbox, so nothing else has to be measured.
+    makeResizable(target) {
+        const grip = createElement('<div class="modal-resize-grip"></div>');
+        target.append(grip);
+        grip.addEventListener('pointerdown', event => {
             event.preventDefault();
-            const original = event.originalEvent;
-            const rect = $target[0].getBoundingClientRect();
-            const startX = original.clientX;
-            const startY = original.clientY;
-            const grip = event.currentTarget;
-            grip.setPointerCapture(original.pointerId);
+            const rect = target.getBoundingClientRect();
+            const startX = event.clientX;
+            const startY = event.clientY;
+            grip.setPointerCapture(event.pointerId);
 
-            const onMove = moveEvent => {
-                const move = moveEvent.originalEvent;
-                $target.css({
-                    width: Math.max(200, rect.width + (move.clientX - startX)),
-                    height: Math.max(150, rect.height + (move.clientY - startY)),
-                });
-                onResize?.();
+            const onMove = move => {
+                target.style.width = `${Math.max(200, rect.width + (move.clientX - startX))}px`;
+                target.style.height = `${Math.max(150, rect.height + (move.clientY - startY))}px`;
             };
 
-            const onUp = upEvent => {
-                try { grip.releasePointerCapture(upEvent.originalEvent.pointerId); } catch (e) { /* already released */ }
-                $(grip).off('pointermove', onMove);
-                $(grip).off('pointerup pointercancel', onUp);
-                onResize?.();
+            const onUp = up => {
+                try { grip.releasePointerCapture(up.pointerId); } catch (e) { /* already released */ }
+                grip.removeEventListener('pointermove', onMove);
+                grip.removeEventListener('pointerup', onUp);
+                grip.removeEventListener('pointercancel', onUp);
             };
 
-            $(grip).on('pointermove', onMove);
-            $(grip).on('pointerup pointercancel', onUp);
+            grip.addEventListener('pointermove', onMove);
+            grip.addEventListener('pointerup', onUp);
+            grip.addEventListener('pointercancel', onUp);
         });
     },
 };

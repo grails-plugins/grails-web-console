@@ -5,20 +5,17 @@ import { EditorView } from '../../app/editor/editor-view.js';
 import { Settings } from '../../app/entities/settings-model.js';
 
 describe('EditorView', () => {
-    let view, $el;
+    let view;
 
     beforeEach(() => {
         App.settings = new Settings();
 
         view = new EditorView();
-
-        $el = $('<div></div>').appendTo('body');
-        $el.append(view.render().$el);
+        document.body.append(view.render().el);
     });
 
     afterEach(() => {
         view.destroy();
-        $el.remove();
     });
 
     it('should setValue and getValue', () => {
@@ -37,25 +34,25 @@ describe('EditorView', () => {
 
     it('should execute new on click', () => {
         spyOn(App, 'execute');
-        $('button.new').click();
+        view.$('button.new').click();
         expect(App.execute).toHaveBeenCalledWith('new');
     });
 
     it('should execute save on click', () => {
         spyOn(App, 'execute');
-        $('button.save').click();
+        view.$('button.save').click();
         expect(App.execute).toHaveBeenCalledWith('save');
     });
 
     it('should execute saveAs on click', () => {
         spyOn(App, 'execute');
-        $('a.save-as').click();
+        view.$('a.save-as').click();
         expect(App.execute).toHaveBeenCalledWith('saveAs');
     });
 
     it('should execute execute on click', () => {
         spyOn(App, 'execute');
-        $('button.execute').click();
+        view.$('button.execute').click();
         expect(App.execute).toHaveBeenCalledWith('execute');
     });
 });

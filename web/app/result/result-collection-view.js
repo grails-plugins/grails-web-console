@@ -42,26 +42,25 @@ export class ResultCollectionView extends View {
     addChild(model) {
         const child = new ResultView({model});
         this.children.push(child);
-        this.listenTo(child, 'complete', this.scrollToResultView);
+        this.listenTo(child, 'complete', this.scrollToNewest);
         this.$('.inner').append(child.render().el);
         // once the browser has laid it out
-        setTimeout(() => this.scrollToResultView(child));
+        setTimeout(() => this.scrollToNewest());
     }
 
-    scrollToResultView(resultView) {
-        if (!(resultView && resultView.$el && resultView.$el.length)) {
-            return;
-        }
-        const scroll = resultView.$el.position().top + resultView.$el.height() + this.$('.script-result-section').scrollTop();
-        this.$('.script-result-section').animate({scrollTop: scroll});
+    // The newest result is the last, just above the prompt, so this scrolls to
+    // the end of the pane
+    scrollToNewest() {
+        const section = this.$('.script-result-section');
+        section.scrollTo({top: section.scrollHeight, behavior: 'smooth'});
     }
 
     setWrap() {
-        this.$('.script-result-section').toggleClass('wrap', App.settings.get('results.wrapText'));
+        this.$('.script-result-section').classList.toggle('wrap', !!App.settings.get('results.wrapText'));
     }
 
     setShowInput() {
-        this.$('.script-result-section').toggleClass('hide-input', !App.settings.get('results.showInput'));
+        this.$('.script-result-section').classList.toggle('hide-input', !App.settings.get('results.showInput'));
     }
 
     onRender() {
@@ -72,18 +71,16 @@ export class ResultCollectionView extends View {
         // Bound directly to the field, so the guards in Keys do not apply —
         // the same exemption jquery.hotkeys made for direct bindings. Enter with a
         // command modifier is left alone, as 'Shift+return return' also was.
-        this.$('.prompt').on('keydown', event => {
+        const prompt = this.$('.prompt');
+        this.listen(prompt, 'keydown', event => {
             if (event.key === 'Enter' && !Keys.mod(event)) {
                 this.onExecute(event);
             }
         });
-        this.$('.prompt').on('keyup', event => {
+        this.listen(prompt, 'keyup', event => {
             if (event.key === 'ArrowUp') {
                 this.onUpKeyPress(event);
-            }
-        });
-        this.$('.prompt').on('keyup', event => {
-            if (event.key === 'ArrowDown') {
+            } else if (event.key === 'ArrowDown') {
                 this.onDownKeyPress(event);
             }
         });
@@ -112,29 +109,36 @@ export class ResultCollectionView extends View {
     }
 
     setPromptText(text) {
-        this.$('.prompt').val(text);
-        const prompt = this.$('.prompt')[0];
+        const prompt = this.$('.prompt');
+        prompt.value = text ?? '';
         if (text) {
             prompt.setSelectionRange(text.length, text.length);
         }
     }
 
     onExecute(event) {
-        const input = this.$('.prompt').val();
+        const prompt = this.$('.prompt');
+        const input = prompt.value;
         if (input) {
             if (!event.shiftKey) {
                 this.trigger('execute', input.trim());
-                this.$('.prompt').val('');
+                prompt.value = '';
             }
 
-            this.$('.prompt').css('overflow', 'hidden');
-            this.$('.prompt').height(0);
-            this.$('.prompt').height(this.$('.prompt')[0].scrollHeight);
+            // Grow the prompt to fit what it holds. The height set is of the
+            // content box, and the prompt is border-box, so its padding and
+            // border are added back.
+            const style = getComputedStyle(prompt);
+            const chrome = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+                .reduce((sum, property) => sum + parseFloat(style[property]), 0);
+            prompt.style.overflow = 'hidden';
+            prompt.style.height = `${chrome}px`;
+            prompt.style.height = `${prompt.scrollHeight + chrome}px`;
         }
     }
 
     clear() {
-        this.$('.script-result.welcome').remove();
+        this.$('.script-result.welcome')?.remove();
     }
 
     serializeData() {

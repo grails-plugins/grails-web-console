@@ -39,7 +39,7 @@ export class Controller extends Emitter {
             resizable: true,
         });
 
-        view.$el.find('.file-name').focus();
+        view.$('.file-name').focus();
 
         return new Promise(resolve => {
             view.on('save', file => {

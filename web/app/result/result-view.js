@@ -18,16 +18,15 @@ export class ResultView extends View {
     onRender() {
         if (!this.model.get('loading')) {
             if (!this.model.isSuccess()) {
-                this.$el.addClass('stacktrace');
+                this.el.classList.add('stacktrace');
             }
             this.trigger('complete', this);
         }
     }
 
-    onToggleClick(event) {
+    onToggleClick(event, toggle) {
         event.preventDefault();
-        const $el = $(event.currentTarget);
-        $el.closest('.tree-item').toggleClass('open');
+        toggle.closest('.tree-item').classList.toggle('open');
     }
 
     serializeData() {

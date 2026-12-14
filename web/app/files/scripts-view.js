@@ -41,9 +41,9 @@ export class ScriptsView extends View {
         });
     }
 
-    onNameClick(event) {
+    onNameClick(event, link) {
         event.preventDefault();
-        const fileId = $(event.currentTarget).closest('li').data('fileId');
+        const fileId = link.closest('li').dataset.fileId;
         const file = this.collection.findById(fileId);
 
         if (file.isDirectory()) {
@@ -53,11 +53,11 @@ export class ScriptsView extends View {
         }
     }
 
-    onStoreClick(event) {
+    onStoreClick(event, link) {
         event.preventDefault();
         this.lastPaths[this.collection.store] = this.collection.path;
 
-        const store = $(event.currentTarget).data('store');
+        const store = link.dataset.store;
         let path = this.lastPaths[store];
         if (!path) {
             path = App.data.remoteFileStoreDefaultPath ?? '/';
@@ -71,9 +71,9 @@ export class ScriptsView extends View {
         this.collection.up();
     }
 
-    onDeleteClick(event) {
+    onDeleteClick(event, link) {
         event.preventDefault();
-        const fileId = $(event.currentTarget).closest('li').data('fileId');
+        const fileId = link.closest('li').dataset.fileId;
         const file = this.collection.findById(fileId);
         if (confirm('Are you sure you want to delete this file?')) {
             file.destroy().then(() => App.trigger('file:deleted', file), error => alert(error));

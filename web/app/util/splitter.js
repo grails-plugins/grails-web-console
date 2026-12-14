@@ -7,10 +7,10 @@
 // sized pane can be hidden, which takes the bar with it. Sizes are reported back
 // through onResizeEnd so the caller can persist them.
 //
-//   new Splitter($container, {
+//   new Splitter(container, {
 //     direction: 'horizontal',  // bar moves left/right; 'vertical' moves up/down
-//     fixed: $sidePane,         // the pane with an explicit size
-//     flexible: $mainPane,      // takes the remaining space
+//     fixed: sidePane,          // the pane with an explicit size
+//     flexible: mainPane,       // takes the remaining space
 //     before: true,             // fixed pane comes first in the DOM
 //     size: 250,
 //     onResize() {},            // during the drag, once per frame
@@ -22,10 +22,18 @@ const KEY_STEP = 12;
 const KEY_STEP_LARGE = 60;
 const PERSIST_DELAY = 250;
 
+const createBar = () => {
+    const bar = document.createElement('div');
+    bar.className = 'splitter-bar';
+    bar.title = 'Resize';
+    bar.setAttribute('role', 'separator');
+    return bar;
+};
+
 export class Splitter {
 
-    constructor($container, options = {}) {
-        this.$container = $container;
+    constructor(container, options = {}) {
+        this.container = container;
         this.options = options;
         ({direction: this.direction, fixed: this.fixed, flexible: this.flexible,
             onResize: this.onResize, onResizeEnd: this.onResizeEnd} = options);
@@ -43,34 +51,40 @@ export class Splitter {
         // splitters share .outer-center as their container and only one of them
         // is ever visible, so whichever was constructed last would otherwise pin
         // the container to its own axis.
-        this.$container.addClass('splitter-container');
-        this.fixed.addClass('splitter-pane splitter-pane-fixed');
-        this.flexible.addClass('splitter-pane splitter-pane-flexible');
+        this.container.classList.add('splitter-container');
+        this.fixed.classList.add('splitter-pane', 'splitter-pane-fixed');
+        this.flexible.classList.add('splitter-pane', 'splitter-pane-flexible');
 
         // title restores jquery.layout's tooltip; the ARIA bits make the bar
         // something a screen reader can name, which it never was before
-        this.$bar = $('<div class="splitter-bar" title="Resize" role="separator"></div>');
-        this.$bar.attr('aria-orientation', this.horizontal ? 'vertical' : 'horizontal');
+        this.bar = createBar();
+        this.bar.setAttribute('aria-orientation', this.horizontal ? 'vertical' : 'horizontal');
         // tabindex makes the separator reachable; a focusable separator is the
         // one ARIA allows to carry value attributes, so the position can be
         // announced as it moves
-        this.$bar.attr('tabindex', '0');
-        this.$bar.attr('aria-label', 'Resize panes');
+        this.bar.setAttribute('tabindex', '0');
+        this.bar.setAttribute('aria-label', 'Resize panes');
         if (this.before) {
-            this.$bar.insertAfter(this.fixed);
+            this.fixed.after(this.bar);
         } else {
-            this.$bar.insertBefore(this.fixed);
+            this.fixed.before(this.bar);
         }
 
-        this.$bar.on('pointerdown', this.onPointerDown);
-        this.$bar.on('keydown', this.onKeyDown);
+        this.bar.addEventListener('pointerdown', this.onPointerDown);
+        this.bar.addEventListener('keydown', this.onKeyDown);
         this.applySize();
     }
 
     // --- sizing ---------------------------------------------------------
 
+    // The container has no padding and hides its overflow, so its client size
+    // is the space the panes and bar share
     extent() {
-        return this.horizontal ? this.$container.width() : this.$container.height();
+        return this.horizontal ? this.container.clientWidth : this.container.clientHeight;
+    }
+
+    barSize() {
+        return this.horizontal ? this.bar.offsetWidth : this.bar.offsetHeight;
     }
 
     resolveSize() {
@@ -108,8 +122,8 @@ export class Splitter {
         }
         this.retries = 0;
         const prop = this.horizontal ? 'width' : 'height';
-        this.fixed.css('flex', `0 0 ${this.clamp(this.size)}px`);
-        this.fixed.css(prop, '');    // flex-basis drives it; a stale width would fight it
+        this.fixed.style.flex = `0 0 ${this.clamp(this.size)}px`;
+        this.fixed.style[prop] = '';    // flex-basis drives it; a stale width would fight it
         this.announce();
     }
 
@@ -118,10 +132,9 @@ export class Splitter {
         if (!(total > 0)) {
             return;
         }
-        const bar = this.horizontal ? this.$bar.outerWidth() : this.$bar.outerHeight();
-        this.$bar.attr('aria-valuenow', Math.round(this.size));
-        this.$bar.attr('aria-valuemin', MIN_PANE);
-        this.$bar.attr('aria-valuemax', Math.max(MIN_PANE, total - MIN_PANE - bar));
+        this.bar.setAttribute('aria-valuenow', Math.round(this.size));
+        this.bar.setAttribute('aria-valuemin', MIN_PANE);
+        this.bar.setAttribute('aria-valuemax', Math.max(MIN_PANE, total - MIN_PANE - this.barSize()));
     }
 
     setSize(size) {
@@ -134,19 +147,18 @@ export class Splitter {
         if (!(total > 0)) {
             return size;
         }
-        const bar = this.horizontal ? this.$bar.outerWidth() : this.$bar.outerHeight();
-        const max = Math.max(MIN_PANE, total - MIN_PANE - bar);
+        const max = Math.max(MIN_PANE, total - MIN_PANE - this.barSize());
         return Math.min(Math.max(size, MIN_PANE), max);
     }
 
     // --- visibility -----------------------------------------------------
 
     show() {
-        this.$container.toggleClass('splitter-vertical', !this.horizontal);
+        this.container.classList.toggle('splitter-vertical', !this.horizontal);
         if (this.hidden) {
             this.hidden = false;
-            this.fixed.show();
-            this.$bar.show();
+            this.fixed.style.display = '';
+            this.bar.style.display = '';
         }
         // Always re-apply: the first call happens in onRender, before the view is
         // attached, when the container has no extent and a percentage cannot be
@@ -159,8 +171,8 @@ export class Splitter {
             return;
         }
         this.hidden = true;
-        this.fixed.hide();
-        this.$bar.hide();
+        this.fixed.style.display = 'none';
+        this.bar.style.display = 'none';
     }
 
     isHidden() {
@@ -171,22 +183,21 @@ export class Splitter {
 
     onPointerDown = event => {
         event.preventDefault();
-        const original = event.originalEvent;
-        this.$bar.addClass('dragging');
+        this.bar.classList.add('dragging');
         // Capture keeps events coming to the bar when the pointer runs over the
         // editor, but it is an optimisation — a browser that refuses it should
         // still get a working drag.
-        try { this.$bar[0].setPointerCapture(original.pointerId); } catch (e) { /* drag still works */ }
-        this.dragStart = this.horizontal ? original.clientX : original.clientY;
+        try { this.bar.setPointerCapture(event.pointerId); } catch (e) { /* drag still works */ }
+        this.dragStart = this.horizontal ? event.clientX : event.clientY;
         this.size ??= this.resolveSize();
         this.dragStartSize = this.size ?? Math.round(this.extent() / 2);
-        this.$bar.on('pointermove', this.onPointerMove);
-        this.$bar.on('pointerup pointercancel', this.onPointerUp);
+        this.bar.addEventListener('pointermove', this.onPointerMove);
+        this.bar.addEventListener('pointerup', this.onPointerUp);
+        this.bar.addEventListener('pointercancel', this.onPointerUp);
     };
 
     onPointerMove = event => {
-        const original = event.originalEvent;
-        const position = this.horizontal ? original.clientX : original.clientY;
+        const position = this.horizontal ? event.clientX : event.clientY;
         let delta = position - this.dragStart;
         if (!this.before) {
             delta = -delta;
@@ -201,10 +212,11 @@ export class Splitter {
     };
 
     onPointerUp = event => {
-        this.$bar.removeClass('dragging');
-        try { this.$bar[0].releasePointerCapture(event.originalEvent.pointerId); } catch (e) { /* already released */ }
-        this.$bar.off('pointermove', this.onPointerMove);
-        this.$bar.off('pointerup pointercancel', this.onPointerUp);
+        this.bar.classList.remove('dragging');
+        try { this.bar.releasePointerCapture(event.pointerId); } catch (e) { /* already released */ }
+        this.bar.removeEventListener('pointermove', this.onPointerMove);
+        this.bar.removeEventListener('pointerup', this.onPointerUp);
+        this.bar.removeEventListener('pointercancel', this.onPointerUp);
         if (this.frame) {
             cancelAnimationFrame(this.frame);
             this.frame = null;
@@ -266,7 +278,8 @@ export class Splitter {
         if (this.persistTimer) {
             clearTimeout(this.persistTimer);
         }
-        this.$bar.off();
-        this.$bar.remove();
+        this.bar.removeEventListener('pointerdown', this.onPointerDown);
+        this.bar.removeEventListener('keydown', this.onKeyDown);
+        this.bar.remove();
     }
 }

@@ -3,15 +3,13 @@ export const timestamp = new Date().getTime();
 // Assets served from the consuming app's webjar classpath rather than copied
 // into the plugin's public resources. Every version is resolved from the runtime
 // classpath at render time, since the consuming app's dependency management —
-// the grails-bom platform manages all three — decides which one actually wins.
+// the grails-bom platform manages both — decides which one actually wins.
 const webjars = {
     css: [
         { name: 'bootstrap', file: 'dist/css/bootstrap.min.css' },
         { name: 'bootstrap-icons', file: 'font/bootstrap-icons.min.css' },
     ],
     js: [
-        // jQuery first: the console's bundle expects it as a global
-        { name: 'jquery', file: 'dist/jquery.min.js' },
         { name: 'bootstrap', file: 'dist/js/bootstrap.bundle.min.js' },
     ],
 };

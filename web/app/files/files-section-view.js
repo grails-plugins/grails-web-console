@@ -22,12 +22,11 @@ export class FilesSectionView extends View {
             showCollapse: false,
         });
 
-        this.listenTo(this.scriptsView, 'render', this.resize);
         this.listenTo(this.scriptsView, 'file:selected', this.onFileSelected);
     }
 
     onRender() {
-        this.$('.store').empty().append(this.scriptsView.render().el);
+        this.$('.store').replaceChildren(this.scriptsView.render().el);
     }
 
     onDestroy() {
@@ -38,24 +37,9 @@ export class FilesSectionView extends View {
         this.setName(file.get('name'));
     }
 
-    resize() {
-        if (this.$el.is(':visible')) {
-            const modalBodyHeight = this.$('.modal-content').height() - this.$('.modal-header').outerHeight() - this.$('.modal-footer').outerHeight();
-            this.$('.modal-body').height(modalBodyHeight);
-
-            const filesBodyHeight = modalBodyHeight - this.$('.files-header').outerHeight();
-            this.$('.files-body').height(filesBodyHeight);
-            this.$('.files-body div.store').height(filesBodyHeight);
-            this.$('.files-body div.store .scripts').height(filesBodyHeight);
-
-            const filesWrapperHeight = filesBodyHeight - this.$('.files-body div.store .scripts > .btn-toolbar').outerHeight() - this.$('.files-body div.store .scripts > .folder').outerHeight();
-            this.$('.files-body div.store .scripts > .files-wrapper').height(filesWrapperHeight);
-        }
-    }
-
     onSave(event) {
         event.preventDefault();
-        const fileName = this.$('input.file-name').val();
+        const fileName = this.$('input.file-name').value;
 
         if (!fileName) {
             alert('File name is required.');
@@ -78,6 +62,6 @@ export class FilesSectionView extends View {
     }
 
     setName(name) {
-        this.$('input.file-name').val(name);
+        this.$('input.file-name').value = name;
     }
 }

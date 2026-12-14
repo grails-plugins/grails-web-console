@@ -22,8 +22,8 @@ class TestView extends View {
         return {label: '<go>'};
     }
 
-    onGoClick(event) {
-        this.clicks.push(event.currentTarget);
+    onGoClick(event, button) {
+        this.clicks.push(button);
     }
 }
 
@@ -46,13 +46,13 @@ describe('View', () => {
     });
 
     it('renders its template from serializeData, escaped', () => {
-        expect(view.$('.go').text()).toBe('<go>');
+        expect(view.$('.go').textContent).toBe('<go>');
     });
 
     it('delegates events, so they survive a re-render', () => {
         view.render();
-        view.$('.go')[0].click();
-        expect(view.clicks).toEqual([view.$('.go')[0]]);
+        view.$('.go').click();
+        expect(view.clicks).toEqual([view.$('.go')]);
     });
 
     it('triggers render and calls onRender', () => {
@@ -70,7 +70,7 @@ describe('View', () => {
         const onDestroy = jasmine.createSpy('destroy');
         view.listenTo(source, 'ping', spy);
         view.on('destroy', onDestroy);
-        const button = view.$('.go')[0];
+        const button = view.$('.go');
 
         view.destroy();
         source.trigger('ping');

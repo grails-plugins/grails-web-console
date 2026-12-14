@@ -25,9 +25,10 @@ As of 8.x the plugin no longer bundles its third-party libraries in its own
 resources. It declares them as transitive runtime dependencies, served through
 Spring Boot's standard `/webjars/**` classpath mapping, in two groups:
 
-- **Replaceable** — `org.webjars.npm:jquery`, `org.webjars.npm:bootstrap` and
+- **Replaceable** — `org.webjars.npm:bootstrap` and
   `org.webjars.npm:bootstrap-icons`, linked with ordinary `<link>` and `<script>`
   tags. An application that already ships these can supply its own; see below.
+  The console does not use jQuery (9.x and later), so it no longer brings one.
 - **Not replaceable** — CodeMirror 6, which is ES-module-only. The plugin emits
   an import map covering the whole module graph (`@codemirror/*`, `@lezer/*`,
   `codemirror-lang-groovy`, `style-mod`, `crelt`, `w3c-keyname`,
@@ -38,12 +39,12 @@ Spring Boot's standard `/webjars/**` classpath mapping, in two groups:
 Two things follow:
 
 - If your security configuration restricts URLs, `/webjars/**` must remain
-  reachable. Bootstrap only affects styling, but the console does not work at
-  all without jQuery or CodeMirror.
+  reachable. The console does not work at all without Bootstrap's script, which
+  runs its dropdowns and dialogs, or without CodeMirror.
 - The console links whatever webjar version your application actually resolves
   (your dependency management — typically the `grails-bom` platform — wins over
   the plugin's requested version), so overriding any of these versions in your
-  app is safe. jQuery has no version pinned here at all; the BOM supplies it.
+  app is safe. Bootstrap has no version pinned here at all; the BOM supplies it.
   The BOM does not manage CodeMirror, so those carry versions from the plugin's
   `gradle.properties`, and the import map resolves each module's version from
   the classpath at render time.
@@ -80,29 +81,28 @@ grails:
                 enabled: false
 ```
 
-That suppresses the `<link>` and `<script>` tags for the four replaceable
+That suppresses the `<link>` and `<script>` tags for the replaceable
 libraries. The CodeMirror import map is unaffected — it is emitted either way.
-Drop the four runtime dependencies too, so those jars stop shipping:
+Drop the two runtime dependencies too, so those jars stop shipping:
 
 ```groovy
 implementation('org.grails.plugins:grails-web-console:9.0.0-SNAPSHOT') {
-    exclude group: 'org.webjars.npm', module: 'jquery'
     exclude group: 'org.webjars.npm', module: 'bootstrap'
     exclude group: 'org.webjars.npm', module: 'bootstrap-icons'
 }
 ```
 
 Do not exclude the `codemirror__*` and `codemirror-lang-groovy` artifacts; the
-editor will not load without them. Supplying the other three then becomes your job — all of them, since the
+editor will not load without them. Supplying Bootstrap's stylesheet and script and
+the Bootstrap Icons stylesheet then becomes your job — all of them, since the
 flag is all-or-nothing. Point `grails.plugin.console.layout` at a layout of your
 own that emits the tags ahead of `<g:layoutHead/>`, so the console's own
-stylesheets still win the cascade and jQuery is defined before its bundle runs:
+stylesheets still win the cascade:
 
 ```gsp
 <head>
   <asset:stylesheet href="webjars/bootstrap/%/dist/css/bootstrap.css"/>
   <asset:stylesheet href="webjars/bootstrap-icons/%/font/bootstrap-icons.css"/>
-  <asset:javascript src="webjars/jquery/%/dist/jquery.js"/>
   <asset:javascript src="webjars/bootstrap/%/dist/js/bootstrap.bundle.js"/>
   <g:layoutHead/>
 </head>
@@ -117,8 +117,9 @@ and against its classpath resolvers in development. Keep exactly one version of
 each webjar on the classpath: the wildcard takes the first manifest key that
 matches, and iteration order is unspecified.
 
-Missing stylesheets leave the console unstyled; missing jQuery, jQuery UI or
-CodeMirror leave it blank.
+Missing stylesheets leave the console unstyled; missing Bootstrap's script leaves
+its menus and dialogs dead, and missing CodeMirror leaves it blank. An application
+that upgraded from 8.x can drop a jQuery it supplied only for the console.
 
 ## Installation
 

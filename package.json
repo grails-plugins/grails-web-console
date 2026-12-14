@@ -19,7 +19,6 @@
     "gulp-concat": "^2.6.1",
     "gulp-less": "^5.0.0",
     "jasmine": "^7.1.0",
-    "jquery": "^4.1.0",
     "jsdom": "^31.3.0",
     "mkdirp": "^3.0.1",
     "through2": "^5.0.14"

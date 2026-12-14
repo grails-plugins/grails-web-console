@@ -10,10 +10,12 @@ import { Emitter } from './events.js';
 //       }
 //   }
 //
-// `events` maps 'type selector' to a method name or function, delegated from
-// the view's element so it keeps working across re-renders. render() fills the element from
-// template(serializeData()) and calls onRender(); destroy() calls onDestroy(),
-// stops every listenTo subscription and removes the element.
+// `events` maps 'type selector' to a method name or function. Each is one
+// listener on the view's element, so it keeps working across re-renders; the
+// handler receives the event and the element the selector matched. render()
+// fills the element from template(serializeData()) and calls onRender();
+// destroy() calls onDestroy(), stops every listenTo subscription and removes
+// the element.
 export class View extends Emitter {
 
     constructor({tagName = 'div', className, attributes, template, events, model, collection} = {}) {
@@ -28,18 +30,36 @@ export class View extends Emitter {
         for (const [name, value] of Object.entries(attributes ?? {})) {
             this.el.setAttribute(name, value);
         }
-        this.$el = $(this.el);
+        this.domListeners = new AbortController();
         for (const [key, method] of Object.entries(events ?? {})) {
             const [, type, selector] = key.match(/^(\S+)\s*(.*)$/);
             const handler = typeof method === 'function' ? method : this[method];
             if (handler) {
-                this.$el.on(type, selector || null, event => handler.call(this, event));
+                this.listen(this.el, type, event => {
+                    const target = selector ? event.target.closest?.(selector) : this.el;
+                    if (target && this.el.contains(target)) {
+                        handler.call(this, event, target);
+                    }
+                });
             }
         }
     }
 
+    // The first element below the view's that matches
     $(selector) {
-        return this.$el.find(selector);
+        return this.el.querySelector(selector);
+    }
+
+    // Every element below the view's that matches
+    $$(selector) {
+        return [...this.el.querySelectorAll(selector)];
+    }
+
+    // Adds a DOM listener that destroy() removes
+    listen(target, types, listener) {
+        for (const type of types.split(/\s+/)) {
+            target.addEventListener(type, listener, {signal: this.domListeners.signal});
+        }
     }
 
     serializeData() {
@@ -63,7 +83,8 @@ export class View extends Emitter {
         this.onDestroy?.();
         this.trigger('destroy', this);
         this.stopListening();
-        this.$el.remove();  // also drops jQuery's handlers and data below it
+        this.domListeners.abort();
+        this.el.remove();
         this.off();
         return this;
     }

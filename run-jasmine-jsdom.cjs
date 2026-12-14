@@ -1,4 +1,3 @@
-const fs = require('fs');
 const path = require('path');
 const timers = require('timers');
 const vm = require('vm');
@@ -11,11 +10,6 @@ const jasmineCore = require('jasmine-core');
 const repoRoot = __dirname;
 
 const resolveFromRoot = (...parts) => path.join(repoRoot, ...parts);
-
-const loadScript = (filePath, context) => {
-  const code = fs.readFileSync(filePath, 'utf8');
-  vm.runInContext(code, context, { filename: filePath });
-};
 
 const installGlobals = window => {
   global.window = window;
@@ -47,31 +41,9 @@ const installGlobals = window => {
   global.confirm = window.confirm.bind(window);
 };
 
+// The page gets Bootstrap's bundle from a webjar; the specs only need the
+// Modal class, which fires the same events Bootstrap's does.
 const installStubs = window => {
-  const $ = window.jQuery;
-
-  $.fn.layout = function() {
-    return {
-      state: {
-        west: { isClosed: false },
-        east: { isClosed: false },
-        south: { isClosed: false },
-      },
-      initContent() {},
-      resizeAll() {},
-      hide() {},
-      show() {},
-    };
-  };
-
-  $.fn.draggable = function() {
-    return this;
-  };
-
-  $.fn.resizable = function() {
-    return this;
-  };
-
   window.bootstrap = {
     Modal: class Modal {
       constructor(element) {
@@ -79,38 +51,12 @@ const installStubs = window => {
       }
 
       show() {
-        $(this.element).trigger('shown.bs.modal');
+        this.element.dispatchEvent(new window.Event('shown.bs.modal'));
       }
 
       hide() {
-        $(this.element).trigger('hidden.bs.modal');
+        this.element.dispatchEvent(new window.Event('hidden.bs.modal'));
       }
-    },
-  };
-
-  window.CodeMirror = {
-    fromTextArea(textarea, options = {}) {
-      let value = textarea.value || '';
-      const instance = {
-        options: { ...options },
-        focus() {},
-        refresh() {},
-        setValue(nextValue) {
-          value = nextValue;
-          textarea.value = nextValue;
-        },
-        getValue() {
-          return value;
-        },
-        setOption(name, nextValue) {
-          this.options[name] = nextValue;
-        },
-        getOption(name) {
-          return this.options[name];
-        },
-      };
-
-      return instance;
     },
   };
 };
@@ -148,14 +94,8 @@ const buildDom = () => {
   return dom;
 };
 
-const loadBrowserLibraries = context => {
-  [
-    'node_modules/jquery/dist/jquery.min.js',
-  ].forEach(file => loadScript(resolveFromRoot(file), context));
-};
-
 // The specs import the console's ES modules directly, so they are bundled into
-// one script and run inside the jsdom window, where the libraries above live.
+// one script and run inside the jsdom window.
 // CodeMirror, which the page takes from its import map, is bundled in from
 // node_modules.
 const loadSpecs = async context => {
@@ -181,10 +121,7 @@ const run = async () => {
   const context = dom.getInternalVMContext();
 
   installGlobals(window);
-  loadBrowserLibraries(context);
 
-  global.$ = window.$;
-  global.jQuery = window.jQuery;
 
   installStubs(window);
   const env = installJasmine(window);

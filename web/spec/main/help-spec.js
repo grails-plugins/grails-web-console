@@ -2,17 +2,15 @@ import { App } from '../../app/app.js';
 import { HelpView } from '../../app/main/help-view.js';
 
 describe('HelpView', () => {
-    let view, $el;
+    let view;
 
     beforeEach(() => {
-        $el = $('<div></div>').appendTo('body');
         view = new HelpView();
-        $el.append(view.render().$el);
+        document.body.append(view.render().el);
     });
 
     afterEach(() => {
         view.destroy();
-        $el.remove();
     });
 
     it('should have right className', () => {

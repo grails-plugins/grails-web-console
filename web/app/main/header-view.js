@@ -12,16 +12,18 @@ export class HeaderView extends View {
 
     onFileShow(file) {
         const name = file.get('name');
+        const title = this.$('.title span');
         if (name) {
-            this.$('.title span').text(name).removeClass('d-none');
+            title.textContent = name;
+            title.classList.remove('d-none');
         } else {
-            this.$('.title span').addClass('d-none');
+            title.classList.add('d-none');
         }
     }
 
     onRender() {
         this.settingsView = new SettingsView({model: App.settings});
-        this.$('.settings-btn-group').append(this.settingsView.render().$el);
+        this.$('.settings-btn-group').append(this.settingsView.render().el);
         this.settingsView.render();
     }
 

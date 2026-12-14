@@ -44,7 +44,7 @@ export class EditorView extends View {
             return true;
         };
 
-        const textarea = this.$('textarea[name=code]')[0];
+        const textarea = this.$('textarea[name=code]');
         this.editor = new CodeMirror({
             doc: '',
             parent: textarea.parentNode,

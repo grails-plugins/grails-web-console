@@ -20,8 +20,8 @@ export class ContentView extends View {
     onRender() {
         this.initLayout();
 
-        this.$('.center').empty().append(this.editorView.render().el);
-        this.$('.outer-west').empty().append(this.scriptsView.render().el);
+        this.$('.center').replaceChildren(this.editorView.render().el);
+        this.$('.outer-west').replaceChildren(this.scriptsView.render().el);
 
         this.resultsView.render();
 
@@ -43,7 +43,7 @@ export class ContentView extends View {
 
     initLayout() {
         // west (scripts) | everything else
-        this.layoutOuter = new Splitter(this.$el, {
+        this.layoutOuter = new Splitter(this.el, {
             direction: 'horizontal',
             before: true,
             fixed: this.$('.outer-west'),

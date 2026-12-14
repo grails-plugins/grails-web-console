@@ -32,14 +32,14 @@ export const Keys = {
     },
 
     isFromEditor(event) {
-        return $(event.target).closest('.cm-editor').length > 0;
+        return !!event.target?.closest?.('.cm-editor');
     },
 
     // Binds a document-wide shortcut. `matches` receives the event and returns
     // whether this is the intended key; `handler` runs only when neither guard
     // applies.
     global(matches, handler) {
-        $(document).on('keydown', event => {
+        document.addEventListener('keydown', event => {
             if (!matches(event)) {
                 return;
             }

@@ -85,11 +85,12 @@ const solarized = dark => {
         : {bg: s.base3, fg: s.base00, caret: s.base01, selection: s.base2,
             activeLine: '#eee8d580', gutterBg: s.base2, gutterFg: s.base1,
             comment: s.base1, definition: s.base01};
-    return build($.extend({}, surfaces, {
+    return build({
+        ...surfaces,
         keyword: s.green, function: s.blue, constant: s.yellow, type: s.violet,
         operator: s.cyan, heading: s.orange, atom: s.magenta, string: s.cyan,
         invalid: s.red,
-    }), dark);
+    }, dark);
 };
 
 const dracula = () => {
