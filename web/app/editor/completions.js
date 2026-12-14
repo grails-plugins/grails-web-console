@@ -1,3 +1,5 @@
+import { syntaxTree } from '@codemirror/language';
+
 import { App } from '../app.js';
 
 // Nodes inside which a name is not a variable reference: text in strings and
@@ -24,13 +26,12 @@ const isReference = node => {
 // grailsApplication and the rest, sent by the server as App.data.implicitVars)
 // where the syntax tree says an expression can stand.
 export const implicitVarCompletions = context => {
-    const cm = window.CM6;
     const word = context.matchBefore(/[\w$]+/);
     if (!word && !context.explicit) {
         return null;
     }
     const from = word?.from ?? context.pos;
-    const node = cm.syntaxTree(context.state).resolveInner(context.pos, -1);
+    const node = syntaxTree(context.state).resolveInner(context.pos, -1);
     if (!isReference(node)) {
         return null;
     }

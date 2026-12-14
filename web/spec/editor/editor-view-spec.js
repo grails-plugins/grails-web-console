@@ -1,3 +1,5 @@
+import { EditorView as CodeMirror } from '@codemirror/view';
+
 import { App } from '../../app/app.js';
 import { EditorView } from '../../app/editor/editor-view.js';
 import { Settings } from '../../app/entities/settings-model.js';
@@ -25,7 +27,7 @@ describe('EditorView', () => {
     });
 
     it('should syncEditorSettings', () => {
-        const darkTheme = window.CM6.EditorView.darkTheme;
+        const darkTheme = CodeMirror.darkTheme;
         expect(view.editor.state.facet(darkTheme)).toBe(false);
         App.settings.set('theme', 'one-dark');
         expect(view.editor.state.facet(darkTheme)).toBe(true);

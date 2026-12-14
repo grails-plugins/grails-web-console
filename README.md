@@ -31,8 +31,8 @@ Spring Boot's standard `/webjars/**` classpath mapping, in two groups:
 - **Not replaceable** — CodeMirror 6, which is ES-module-only. The plugin emits
   an import map covering the whole module graph (`@codemirror/*`, `@lezer/*`,
   `codemirror-lang-groovy`, `style-mod`, `crelt`, `w3c-keyname`,
-  `@marijn/find-cluster-break`) and a module
-  shim that loads it. Asset tags cannot substitute for that, so these are always
+  `@marijn/find-cluster-break`), which the console's module script imports
+  through. Asset tags cannot substitute for that, so these are always
   plugin-supplied and **must not be excluded**.
 
 Two things follow:

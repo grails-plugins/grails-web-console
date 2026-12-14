@@ -115,6 +115,6 @@ export const build = async (isDebug, options) => {
         writeFragment('_webjarsJs.gsp', webjars.js.map(options.webjarJsWrap)),
         // the import map has to precede every module script on the page, so this
         // fragment is rendered in <head>
-        writeFragment('_webjarsModules.gsp', moduleWebjars.length ? [options.moduleShim(moduleWebjars)] : []),
+        writeFragment('_webjarsModules.gsp', moduleWebjars.length ? [options.importMap(moduleWebjars)] : []),
     ]);
 };

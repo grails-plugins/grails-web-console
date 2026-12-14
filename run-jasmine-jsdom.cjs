@@ -161,6 +161,8 @@ const loadBrowserLibraries = context => {
 
 // The specs import the console's ES modules directly, so they are bundled into
 // one script and run inside the jsdom window, where the libraries above live.
+// CodeMirror, which the page takes from its import map, is bundled in from
+// node_modules.
 const loadSpecs = async context => {
   const specs = glob.sync('web/spec/**/*-spec.js', { cwd: repoRoot }).sort();
   const result = await esbuild.build({
@@ -180,37 +182,6 @@ const loadSpecs = async context => {
 
 const loadTemplates = context => loadScript(resolveFromRoot('build/debug/js/templates.js'), context);
 
-// In the browser, index.gsp's import map plus a module script put CodeMirror 6's
-// exports on window.CM6 before the console boots. jsdom honours neither, so the
-// same surface is assembled here from the installed packages.
-const loadCodeMirror = async window => {
-  const [state, view, commands, language, autocomplete, groovyLanguage, oneDarkTheme] = await Promise.all([
-    import('@codemirror/state'),
-    import('@codemirror/view'),
-    import('@codemirror/commands'),
-    import('@codemirror/language'),
-    import('@codemirror/autocomplete'),
-    import('codemirror-lang-groovy'),
-    import('@codemirror/theme-one-dark'),
-  ]);
-  window.CM6 = {
-    EditorState: state.EditorState, Compartment: state.Compartment,
-    EditorView: view.EditorView, keymap: view.keymap, lineNumbers: view.lineNumbers,
-    highlightActiveLine: view.highlightActiveLine,
-    highlightActiveLineGutter: view.highlightActiveLineGutter,
-    defaultKeymap: commands.defaultKeymap, history: commands.history,
-    historyKeymap: commands.historyKeymap, indentWithTab: commands.indentWithTab,
-    bracketMatching: language.bracketMatching,
-    indentUnit: language.indentUnit, syntaxHighlighting: language.syntaxHighlighting,
-    defaultHighlightStyle: language.defaultHighlightStyle,
-    foldGutter: language.foldGutter, foldKeymap: language.foldKeymap,
-    indentOnInput: language.indentOnInput, syntaxTree: language.syntaxTree,
-    autocompletion: autocomplete.autocompletion, CompletionContext: autocomplete.CompletionContext,
-    groovy: groovyLanguage.groovy, oneDark: oneDarkTheme.oneDark,
-  };
-  global.CM6 = window.CM6;
-};
-
 const run = async () => {
   const dom = buildDom();
   const { window } = dom;
@@ -218,7 +189,6 @@ const run = async () => {
 
   installGlobals(window);
   loadBrowserLibraries(context);
-  await loadCodeMirror(window);
 
   global.$ = window.$;
   global.jQuery = window.jQuery;

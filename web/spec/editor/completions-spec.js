@@ -1,3 +1,8 @@
+import { CompletionContext } from '@codemirror/autocomplete';
+import { syntaxTree } from '@codemirror/language';
+import { EditorState } from '@codemirror/state';
+import { groovy } from 'codemirror-lang-groovy';
+
 import { App } from '../../app/app.js';
 import { implicitVarCompletions } from '../../app/editor/completions.js';
 
@@ -9,14 +14,13 @@ describe('implicitVarCompletions', () => {
 
     // Completion results for the document `doc`, with the cursor where `|` is.
     const complete = (doc, explicit = false) => {
-        const cm = window.CM6;
         const pos = doc.indexOf('|');
-        const state = cm.EditorState.create({
+        const state = EditorState.create({
             doc: doc.replace('|', ''),
-            extensions: [cm.groovy()],
+            extensions: [groovy()],
         });
-        cm.syntaxTree(state); // parse before asking
-        return implicitVarCompletions(new cm.CompletionContext(state, pos, explicit));
+        syntaxTree(state); // parse before asking
+        return implicitVarCompletions(new CompletionContext(state, pos, explicit));
     };
 
     const labels = result => result.options.map(option => option.label);

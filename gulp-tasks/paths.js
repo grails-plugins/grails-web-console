@@ -18,15 +18,13 @@ const webjars = {
 
 // CodeMirror 6 ships ES modules with bare import specifiers and no browser
 // global, so it cannot be loaded with a plain script tag. index.gsp emits an
-// import map pinning each specifier to its /webjars/ URL, then a module shim
-// that imports what the editor needs and hangs it on window.CM6 for the classic
-// bundle. Module scripts are deferred but run before DOMContentLoaded, so CM6 is
-// defined by the time App.start() fires on jQuery ready.
+// import map pinning each specifier to its /webjars/ URL, and the console's
+// module script imports them by name.
 //
 // Versions are resolved from the classpath at render time, so none are pinned
-// here. The first six are declared in plugin/build.gradle; the rest arrive
-// transitively and are listed because the import map must cover every bare
-// specifier the graph resolves, not just the ones the shim names.
+// here. Four are declared in plugin/build.gradle; the rest arrive transitively
+// and are listed because the import map must cover every bare specifier the
+// graph resolves, not just the ones the console imports.
 const moduleWebjars = [
     { specifier: '@codemirror/state',                     webjar: 'codemirror__state',           file: 'dist/index.js' },
     { specifier: '@codemirror/view',                      webjar: 'codemirror__view',            file: 'dist/index.js' },

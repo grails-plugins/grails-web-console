@@ -21,31 +21,14 @@ const webjarUrlExpression = (name, file, defaultVersion) => defaultVersion
 const importMapEntry = m =>
     `    "${m.specifier}": "${webjarUrlExpression(m.webjar, m.file)}"`;
 
-const moduleShim = modules => [
+// The console's module script imports CodeMirror by these bare specifiers.
+const importMap = modules => [
     '<script type="importmap">',
     '{',
     '  "imports": {',
     modules.map(importMapEntry).join(',\n'),
     '  }',
     '}',
-    '</script>',
-    '<script type="module">',
-    '  import { EditorState, Compartment } from "@codemirror/state"',
-    '  import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from "@codemirror/view"',
-    '  import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands"',
-    '  import { bracketMatching, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle,',
-    '      foldGutter, foldKeymap, indentOnInput, syntaxTree } from "@codemirror/language"',
-    '  import { autocompletion, CompletionContext } from "@codemirror/autocomplete"',
-    '  import { tags } from "@lezer/highlight"',
-    '  import { groovy } from "codemirror-lang-groovy"',
-    '  import { oneDark } from "@codemirror/theme-one-dark"',
-    '  // the classic console bundle reads this on jQuery ready, which is after',
-    '  // deferred module scripts have run',
-    '  window.CM6 = { EditorState, EditorView, Compartment, keymap, lineNumbers,',
-    '      highlightActiveLine, highlightActiveLineGutter, defaultKeymap, history,',
-    '      historyKeymap, indentWithTab, bracketMatching, indentUnit,',
-    '      syntaxHighlighting, defaultHighlightStyle, HighlightStyle, tags, groovy, oneDark,',
-    '      foldGutter, foldKeymap, indentOnInput, syntaxTree, autocompletion, CompletionContext }',
     '</script>',
 ].join('\n');
 
@@ -59,7 +42,7 @@ const options = {
     cssWrap:     path => `<link rel="stylesheet" media="screen" href="\${resource(file: '${path}')}" />`,
     webjarJsWrap:  webjar => `<script type="text/javascript" src="${webjarUrlExpression(webjar.name, webjar.file, webjar.defaultVersion)}" ></script>`,
     webjarCssWrap: webjar => `<link rel="stylesheet" media="screen" href="${webjarUrlExpression(webjar.name, webjar.file, webjar.defaultVersion)}" />`,
-    moduleShim,
+    importMap,
     paths:       paths
 };
 

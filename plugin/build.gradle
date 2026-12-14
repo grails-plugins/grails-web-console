@@ -19,8 +19,8 @@ dependencies {
     // is not in the BOM, so those versions live in gradle.properties.
     runtimeOnly platform("org.apache.grails:grails-bom:$grailsVersion")
     runtimeOnly "org.webjars.npm:jquery"
-    // CodeMirror 6 is ESM-only, so index.gsp emits an import map over these and a
-    // module shim rather than plain script tags. Only the four roots are declared
+    // CodeMirror 6 is ESM-only, so index.gsp emits an import map over these
+    // rather than plain script tags. Only the four roots are declared
     // — @codemirror/state, view and language are dependencies of all of them, and
     // arrive transitively along with @codemirror/streamparser, @lezer/*, style-mod,
     // crelt, w3c-keyname and @marijn/find-cluster-break. Groovy highlighting comes

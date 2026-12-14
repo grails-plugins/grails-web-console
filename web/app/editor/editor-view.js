@@ -1,3 +1,12 @@
+import { autocompletion } from '@codemirror/autocomplete';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { bracketMatching, defaultHighlightStyle, foldGutter, foldKeymap, indentOnInput, indentUnit,
+    syntaxHighlighting } from '@codemirror/language';
+import { Compartment } from '@codemirror/state';
+import { EditorView as CodeMirror, highlightActiveLine, highlightActiveLineGutter, keymap,
+    lineNumbers } from '@codemirror/view';
+import { groovy } from 'codemirror-lang-groovy';
+
 import { App } from '../app.js';
 import { implicitVarCompletions } from './completions.js';
 import { themeFor } from './themes.js';
@@ -27,10 +36,7 @@ export const EditorView = Marionette.View.extend({
     },
 
     initEditor() {
-        // CodeMirror 6 is loaded as an ES module by the import map in index.gsp,
-        // which hangs its exports on window.CM6 before jQuery ready fires.
-        const cm = window.CM6;
-        this.themeCompartment = new cm.Compartment();
+        this.themeCompartment = new Compartment();
         const indent = ' '.repeat(App.data.indentUnit ?? 4);
 
         const run = command => () => {
@@ -39,27 +45,27 @@ export const EditorView = Marionette.View.extend({
         };
 
         const textarea = this.$('textarea[name=code]')[0];
-        this.editor = new cm.EditorView({
+        this.editor = new CodeMirror({
             doc: '',
             parent: textarea.parentNode,
             extensions: [
-                cm.lineNumbers(),
-                cm.highlightActiveLine(),
-                cm.highlightActiveLineGutter(),
-                cm.history(),
-                cm.bracketMatching(),
-                cm.foldGutter(),
-                cm.syntaxHighlighting(cm.defaultHighlightStyle, {fallback: true}),
-                cm.groovy(),
-                cm.indentOnInput(),
-                cm.autocompletion({override: [implicitVarCompletions]}),
-                cm.indentUnit.of(App.data.indentWithTabs ? '\t' : indent),
-                cm.keymap.of([
+                lineNumbers(),
+                highlightActiveLine(),
+                highlightActiveLineGutter(),
+                history(),
+                bracketMatching(),
+                foldGutter(),
+                syntaxHighlighting(defaultHighlightStyle, {fallback: true}),
+                groovy(),
+                indentOnInput(),
+                autocompletion({override: [implicitVarCompletions]}),
+                indentUnit.of(App.data.indentWithTabs ? '\t' : indent),
+                keymap.of([
                     {key: 'Mod-Enter', run: run('execute')},
                     {key: 'Mod-s', run: run('save'), preventDefault: true},
                     {key: 'Escape', run: run('clear')},
-                    cm.indentWithTab,
-                ].concat(cm.defaultKeymap, cm.historyKeymap, cm.foldKeymap)),
+                    indentWithTab,
+                ].concat(defaultKeymap, historyKeymap, foldKeymap)),
                 this.themeCompartment.of(this.themeExtension()),
             ],
         });

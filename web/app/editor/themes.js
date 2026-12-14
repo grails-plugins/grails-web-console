@@ -1,11 +1,14 @@
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { oneDark } from '@codemirror/theme-one-dark';
+import { EditorView } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+
 // Editor themes, keyed by the value stored in settings. Each entry names the
 // chrome variant it sits in — the surrounding navbar, toolbar, output pane and
 // modals only have a light and a dark form — and supplies the CodeMirror
 // extension, so a new theme is a single entry here plus one line in
-// templates/main/settings.hbs, with no stylesheet changes.
-//
-// `extension` is a function because window.CM6 is populated by the module shim
-// in index.gsp and must not be dereferenced while this file is being evaluated.
+// templates/main/settings.hbs, with no stylesheet changes. Extensions are built
+// when a theme is chosen, not up front.
 //
 // No CodeMirror 6 theme is published as a webjar beyond @codemirror/theme-one-dark,
 // so everything except one-dark is defined here.
@@ -28,7 +31,7 @@ const DRACULA = {
 
 // Builds the EditorView.theme half from a small set of surface colours, so every
 // theme below only has to say what its surfaces are.
-const buildTheme = (c, dark) => window.CM6.EditorView.theme({
+const buildTheme = (c, dark) => EditorView.theme({
     '&': {color: c.fg, backgroundColor: c.bg},
     '.cm-content': {caretColor: c.caret},
     '.cm-cursor, .cm-dropCursor': {borderLeftColor: c.caret},
@@ -46,35 +49,32 @@ const buildTheme = (c, dark) => window.CM6.EditorView.theme({
 
 // The tag-to-colour mapping is identical in shape for every theme; only the
 // colours differ, so it is written once.
-const buildHighlight = c => {
-    const {HighlightStyle, tags} = window.CM6;
-    return HighlightStyle.define([
-        {tag: tags.keyword, color: c.keyword},
-        {tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName],
-            color: c.fg},
-        {tag: [tags.function(tags.variableName), tags.labelName], color: c.function},
-        {tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)],
-            color: c.constant},
-        {tag: [tags.definition(tags.name), tags.separator], color: c.definition},
-        {tag: [tags.typeName, tags.className, tags.number, tags.changed,
-            tags.annotation, tags.modifier, tags.self, tags.namespace],
-            color: c.type},
-        {tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape,
-            tags.regexp, tags.link, tags.special(tags.string)], color: c.operator},
-        {tag: [tags.meta, tags.comment], color: c.comment, fontStyle: 'italic'},
-        {tag: tags.strong, fontWeight: 'bold'},
-        {tag: tags.emphasis, fontStyle: 'italic'},
-        {tag: tags.strikethrough, textDecoration: 'line-through'},
-        {tag: tags.link, textDecoration: 'underline'},
-        {tag: tags.heading, fontWeight: 'bold', color: c.heading},
-        {tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: c.atom},
-        {tag: [tags.processingInstruction, tags.string, tags.inserted], color: c.string},
-        {tag: tags.invalid, color: c.invalid},
-    ]);
-};
+const buildHighlight = c => HighlightStyle.define([
+    {tag: tags.keyword, color: c.keyword},
+    {tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName],
+        color: c.fg},
+    {tag: [tags.function(tags.variableName), tags.labelName], color: c.function},
+    {tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)],
+        color: c.constant},
+    {tag: [tags.definition(tags.name), tags.separator], color: c.definition},
+    {tag: [tags.typeName, tags.className, tags.number, tags.changed,
+        tags.annotation, tags.modifier, tags.self, tags.namespace],
+        color: c.type},
+    {tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape,
+        tags.regexp, tags.link, tags.special(tags.string)], color: c.operator},
+    {tag: [tags.meta, tags.comment], color: c.comment, fontStyle: 'italic'},
+    {tag: tags.strong, fontWeight: 'bold'},
+    {tag: tags.emphasis, fontStyle: 'italic'},
+    {tag: tags.strikethrough, textDecoration: 'line-through'},
+    {tag: tags.link, textDecoration: 'underline'},
+    {tag: tags.heading, fontWeight: 'bold', color: c.heading},
+    {tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: c.atom},
+    {tag: [tags.processingInstruction, tags.string, tags.inserted], color: c.string},
+    {tag: tags.invalid, color: c.invalid},
+]);
 
 const build = (colours, dark) => () =>
-    [buildTheme(colours, dark), window.CM6.syntaxHighlighting(buildHighlight(colours))];
+    [buildTheme(colours, dark), syntaxHighlighting(buildHighlight(colours))];
 
 const solarized = dark => {
     const s = SOLARIZED;
@@ -116,7 +116,7 @@ export const themes = {
     },
     'one-dark': {
         chrome: 'dark',
-        extension: () => window.CM6.oneDark,
+        extension: () => oneDark,
     },
     'solarized-dark': {
         chrome: 'dark',
