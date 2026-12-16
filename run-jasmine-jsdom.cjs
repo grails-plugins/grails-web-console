@@ -1,8 +1,8 @@
-const fs = require('fs');
 const path = require('path');
 const timers = require('timers');
 const vm = require('vm');
 
+const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const glob = require('glob');
 const jasmineCore = require('jasmine-core');
@@ -10,11 +10,6 @@ const jasmineCore = require('jasmine-core');
 const repoRoot = __dirname;
 
 const resolveFromRoot = (...parts) => path.join(repoRoot, ...parts);
-
-const loadScript = (filePath, context) => {
-  const code = fs.readFileSync(filePath, 'utf8');
-  vm.runInContext(code, context, { filename: filePath });
-};
 
 const installGlobals = window => {
   global.window = window;
@@ -46,31 +41,9 @@ const installGlobals = window => {
   global.confirm = window.confirm.bind(window);
 };
 
+// The page gets Bootstrap's bundle from a webjar; the specs only need the
+// Modal class, which fires the same events Bootstrap's does.
 const installStubs = window => {
-  const $ = window.jQuery;
-
-  $.fn.layout = function() {
-    return {
-      state: {
-        west: { isClosed: false },
-        east: { isClosed: false },
-        south: { isClosed: false },
-      },
-      initContent() {},
-      resizeAll() {},
-      hide() {},
-      show() {},
-    };
-  };
-
-  $.fn.draggable = function() {
-    return this;
-  };
-
-  $.fn.resizable = function() {
-    return this;
-  };
-
   window.bootstrap = {
     Modal: class Modal {
       constructor(element) {
@@ -78,38 +51,16 @@ const installStubs = window => {
       }
 
       show() {
-        $(this.element).trigger('shown.bs.modal');
+        this.element.dispatchEvent(new window.Event('shown.bs.modal'));
       }
 
       hide() {
-        $(this.element).trigger('hidden.bs.modal');
+        this.element.dispatchEvent(new window.Event('hidden.bs.modal'));
       }
-    },
-  };
 
-  window.CodeMirror = {
-    fromTextArea(textarea, options = {}) {
-      let value = textarea.value || '';
-      const instance = {
-        options: { ...options },
-        focus() {},
-        refresh() {},
-        setValue(nextValue) {
-          value = nextValue;
-          textarea.value = nextValue;
-        },
-        getValue() {
-          return value;
-        },
-        setOption(name, nextValue) {
-          this.options[name] = nextValue;
-        },
-        getOption(name) {
-          return this.options[name];
-        },
-      };
-
-      return instance;
+      dispose() {
+        this.disposed = true;
+      }
     },
   };
 };
@@ -147,61 +98,25 @@ const buildDom = () => {
   return dom;
 };
 
-const loadBrowserLibraries = context => {
-  [
-    'node_modules/jquery/dist/jquery.min.js',
-    'node_modules/underscore/underscore-min.js',
-    'node_modules/backbone/backbone-min.js',
-    'node_modules/backbone.radio/build/backbone.radio.min.js',
-    'node_modules/backbone.marionette/lib/backbone.marionette.min.js',
-    'node_modules/handlebars/dist/handlebars.runtime.min.js',
-  ].forEach(file => loadScript(resolveFromRoot(file), context));
-};
-
-const loadCompiledSources = context => {
-  const orderedFiles = [
-    resolveFromRoot('build/debug/js/templates.js'),
-    resolveFromRoot('build/debug/js/app/app.js'),
-    ...glob.sync(resolveFromRoot('build/debug/js/app/*/**/*.js')).sort(),
-  ];
-
-  orderedFiles.forEach(file => loadScript(file, context));
-};
-
-const loadSpecs = context => {
-  glob.sync(resolveFromRoot('build/spec/**/*helper.*')).sort().forEach(file => loadScript(file, context));
-  glob.sync(resolveFromRoot('build/spec/**/*spec.*')).sort().forEach(file => loadScript(file, context));
-};
-
-// In the browser, index.gsp's import map plus a module script put CodeMirror 6's
-// exports on window.CM6 before the console boots. jsdom honours neither, so the
-// same surface is assembled here from the installed packages.
-const loadCodeMirror = async window => {
-  const [state, view, commands, language, autocomplete, groovyLanguage, oneDarkTheme] = await Promise.all([
-    import('@codemirror/state'),
-    import('@codemirror/view'),
-    import('@codemirror/commands'),
-    import('@codemirror/language'),
-    import('@codemirror/autocomplete'),
-    import('codemirror-lang-groovy'),
-    import('@codemirror/theme-one-dark'),
-  ]);
-  window.CM6 = {
-    EditorState: state.EditorState, Compartment: state.Compartment,
-    EditorView: view.EditorView, keymap: view.keymap, lineNumbers: view.lineNumbers,
-    highlightActiveLine: view.highlightActiveLine,
-    highlightActiveLineGutter: view.highlightActiveLineGutter,
-    defaultKeymap: commands.defaultKeymap, history: commands.history,
-    historyKeymap: commands.historyKeymap, indentWithTab: commands.indentWithTab,
-    bracketMatching: language.bracketMatching,
-    indentUnit: language.indentUnit, syntaxHighlighting: language.syntaxHighlighting,
-    defaultHighlightStyle: language.defaultHighlightStyle,
-    foldGutter: language.foldGutter, foldKeymap: language.foldKeymap,
-    indentOnInput: language.indentOnInput, syntaxTree: language.syntaxTree,
-    autocompletion: autocomplete.autocompletion, CompletionContext: autocomplete.CompletionContext,
-    groovy: groovyLanguage.groovy, oneDark: oneDarkTheme.oneDark,
-  };
-  global.CM6 = window.CM6;
+// The specs import the console's ES modules directly, so they are bundled into
+// one script and run inside the jsdom window.
+// CodeMirror, which the page takes from its import map, is bundled in from
+// node_modules.
+const loadSpecs = async context => {
+  const specs = glob.sync('web/spec/**/*-spec.js', { cwd: repoRoot }).sort();
+  const result = await esbuild.build({
+    stdin: {
+      contents: specs.map(spec => `import './${spec}';`).join('\n'),
+      resolveDir: repoRoot,
+      sourcefile: 'specs.js',
+    },
+    bundle: true,
+    format: 'iife',
+    write: false,
+    sourcemap: 'inline',
+    logLevel: 'warning',
+  });
+  vm.runInContext(result.outputFiles[0].text, context, { filename: resolveFromRoot('specs.js') });
 };
 
 const run = async () => {
@@ -210,21 +125,12 @@ const run = async () => {
   const context = dom.getInternalVMContext();
 
   installGlobals(window);
-  loadBrowserLibraries(context);
-  await loadCodeMirror(window);
 
-  global.$ = window.$;
-  global.jQuery = window.jQuery;
-  global._ = window._;
-  global.Backbone = window.Backbone;
-  global.Marionette = window.Marionette;
-  global.Handlebars = window.Handlebars;
 
   installStubs(window);
   const env = installJasmine(window);
 
-  loadCompiledSources(context);
-  loadSpecs(context);
+  await loadSpecs(context);
 
   const result = await new Promise(resolve => {
     let failed = false;
@@ -265,7 +171,7 @@ const run = async () => {
   // Zero specs means the compiled spec files were missing, not that everything passed
   if (result.failed || result.overallStatus === 'failed' || counts.total === 0) {
     if (counts.total === 0) {
-      console.error('No specs were run — check that build/spec contains compiled spec files.');
+      console.error('No specs were run — check that web/spec contains *-spec.js files.');
     }
     process.exitCode = 1;
   }

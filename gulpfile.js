@@ -2,15 +2,11 @@
 
 import { deleteSync } from 'del';
 import { execFile } from 'node:child_process';
+import * as esbuild from 'esbuild';
 import gulp from 'gulp';
-import coffee from 'gulp-coffee';
 import concat from 'gulp-concat';
-import declare from 'gulp-declare';
-import gulpHandlebars from 'gulp-handlebars';
 import gulpLess from 'gulp-less';
-import Handlebars from 'handlebars';
 import cleanCss from 'gulp-clean-css';
-import wrap from 'gulp-wrap';
 
 import { grailsCleanTask, grailsDebugTask, grailsReleaseTask } from './gulp-tasks/grails.js';
 import { paths, timestamp } from './gulp-tasks/paths.js';
@@ -20,44 +16,34 @@ export const clean = (cb) => {
     cb();
 };
 
-export const templates = () => {
-    return gulp.src('./web/templates/**/*.hbs')
-        .pipe(gulpHandlebars({
-            handlebars: Handlebars
-        }))
-        .pipe(wrap('Handlebars.template(<%= contents %>)'))
-        .pipe(declare({
-            namespace: 'JST',
-            processName: filePath => filePath.replace(/^.*web\/templates\//, '').replace(/\.js$/, '')
-        }))
-        .pipe(concat('templates.js'))
-        .pipe(gulp.dest('./build/debug/js/'));
+// The console is ES modules under web/app, bundled into one module script.
+// CodeMirror stays external: the page resolves those specifiers through the
+// import map index.gsp emits, against the webjars on the classpath.
+const bundleOptions = {
+    entryPoints: ['./web/app/main.js'],
+    bundle: true,
+    format: 'esm',
+    target: 'es2022',
+    external: ['@codemirror/*', '@lezer/*', 'codemirror-lang-groovy'],
+    logLevel: 'warning',
 };
 
-const coffeeApp = () => {
-    return gulp.src('./web/app/**/*.coffee')
-        .pipe(coffee({bare: false, join: false}).on('error', error => console.error(error)))
-        .pipe(gulp.dest('./build/debug/js/app/'));
-};
+const scripts = () => esbuild.build({
+    ...bundleOptions,
+    outfile: './build/debug/js/app.js',
+    sourcemap: true,
+});
 
-const coffeeSpec = () => {
-    return gulp.src('./web/spec/**/*.coffee')
-        .pipe(coffee({bare: false, join: false}).on('error', error => console.error(error)))
-        .pipe(gulp.dest('./build/spec/'));
-};
+const scriptsRelease = () => esbuild.build({
+    ...bundleOptions,
+    outfile: `./build/release/js/app.${timestamp}.js`,
+    minify: true,
+});
 
 export const less = () => {
     return gulp.src('./web/styles/**/*.less')
         .pipe(gulpLess())
         .pipe(gulp.dest('./build/debug/css/'));
-};
-
-export const concatJsTask = () => {
-    return gulp.src(paths.vendor.jsAssets.map(asset => asset.src)
-        .concat(paths.app.js.debug.map(path => './build/debug' + path))
-    )
-        .pipe(concat(`app.${timestamp}.js`))
-        .pipe(gulp.dest('./build/release/js/'));
 };
 
 const concatCssTask = () => {
@@ -88,17 +74,16 @@ const testTask = () => {
     });
 };
 
-export const test = gulp.series(clean, templates, coffeeApp, coffeeSpec, testTask);
+export const test = gulp.series(clean, testTask);
 
 export const watch = (cb) => {
-    gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(debugAll));
+    gulp.watch(['./web/**/*', 'gulpfile.js'], gulp.series(grailsDebug));
     cb();
 };
 
-export const debug = gulp.series(clean, templates, coffeeApp, less);
-export const release = gulp.series(debug, concatJsTask, concatCssTask);
+export const debug = gulp.series(clean, scripts, less);
+export const release = gulp.series(debug, scriptsRelease, concatCssTask);
 
-export const concatJs = gulp.series(debug, concatJsTask);
 export const concatCss = gulp.series(debug, concatCssTask);
 
 export const grailsClean = gulp.series(grailsCleanTask);

@@ -13,14 +13,13 @@ dependencies {
     compileOnly('org.apache.grails:grails-dependencies-starter-web')
 
     // Served by Spring Boot's /webjars/** classpath mapping in the consuming app.
-    // The platform manages jQuery, Bootstrap and Bootstrap Icons, so no version is
+    // The platform manages Bootstrap and Bootstrap Icons, so no version is
     // stated for them; the generated GSP resolves whatever the consuming app's own
     // dependency management settles on regardless (see WebjarVersions). CodeMirror
     // is not in the BOM, so those versions live in gradle.properties.
     runtimeOnly platform("org.apache.grails:grails-bom:$grailsVersion")
-    runtimeOnly "org.webjars.npm:jquery"
-    // CodeMirror 6 is ESM-only, so index.gsp emits an import map over these and a
-    // module shim rather than plain script tags. Only the four roots are declared
+    // CodeMirror 6 is ESM-only, so index.gsp emits an import map over these
+    // rather than plain script tags. Only the four roots are declared
     // — @codemirror/state, view and language are dependencies of all of them, and
     // arrive transitively along with @codemirror/streamparser, @lezer/*, style-mod,
     // crelt, w3c-keyname and @marijn/find-cluster-break. Groovy highlighting comes

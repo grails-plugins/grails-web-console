@@ -29,30 +29,16 @@ const stampWriteTime = () => through.obj((file, encoding, callback) => {
 });
 
 export const build = async (isDebug, options) => {
-    let appSrc, jsSrc, cssSrc;
+    let appSrc, jsPaths, cssSrc;
     if (isDebug) {
         appSrc = './build/debug/**/*';
-        jsSrc = options.paths.vendor.js.concat(options.paths.app.js.debug).map(path => options.webDir + path);
-        cssSrc = options.paths.vendor.css.concat(options.paths.app.css.debug).map(path => options.webDir + path);
+        jsPaths = options.paths.app.js.debug;
+        cssSrc = options.paths.app.css.debug.map(path => options.webDir + path);
     } else {
         appSrc = './build/release/**/*';
-        jsSrc = options.paths.app.js.release.map(path => options.webDir + path);
-        cssSrc = options.paths.vendor.css.concat(options.paths.app.css.release).map(path => options.webDir + path);
+        jsPaths = options.paths.app.js.release;
+        cssSrc = options.paths.app.css.release.map(path => options.webDir + path);
     }
-
-    // A release links one concatenated app.<timestamp>.js that already contains
-    // every vendor library (see concatJsTask), so copying them in individually
-    // would ship roughly a megabyte the page never requests. Debug links each
-    // library separately and still needs them on disk. Stylesheets are linked
-    // individually in both modes, so they are always copied.
-    const externalAssetStreams = [
-        ...(options.paths.vendor.cssAssets || []),
-        ...(isDebug ? options.paths.vendor.jsAssets || [] : []),
-    ].filter(asset => asset.src.startsWith('./node_modules/')).map(asset => {
-        const destination = path.join(options.webDir, path.posix.dirname(asset.publicPath));
-        return gulp.src(asset.src, { base: path.dirname(asset.src), encoding: false })
-            .pipe(gulp.dest(destination));
-    });
 
     // Copy all web assets first and wait until they are fully written, since
     // the GSP fragments below read the copied files back from disk. Each source
@@ -62,10 +48,19 @@ export const build = async (isDebug, options) => {
     await Promise.all([
         written(gulp.src(appSrc, { encoding: false }).pipe(gulp.dest(options.webDir))),
         written(gulp.src('./web/img/**/*', { base: './web/', encoding: false }).pipe(gulp.dest(options.webDir))),
-        ...externalAssetStreams.map(written),
     ]);
 
     await mkdirp(options.outputDir);
+
+    const writeFragment = (fragment, tags) => fs.writeFile(
+        path.join(options.outputDir, fragment),
+        tags.length ? tags.join('\n') + '\n' : ''
+    );
+
+    // The path a tag links, relative to the public resources root, as
+    // resource(file:) expects
+    const tagFor = (wrap, publicPath) =>
+        wrap(path.relative(options.relativeDir, path.resolve(options.webDir + publicPath)));
 
     await Promise.all([
         written(gulp.src([options.paths.favicon].map(path => options.webDir + path))
@@ -74,11 +69,9 @@ export const build = async (isDebug, options) => {
             .pipe(stampWriteTime())
             .pipe(gulp.dest(options.outputDir))),
 
-        written(gulp.src(jsSrc)
-            .pipe(wrapPath(options.relativeDir, options.jsWrap))
-            .pipe(concat('_js.gsp'))
-            .pipe(stampWriteTime())
-            .pipe(gulp.dest(options.outputDir))),
+        // The console's module script. Module scripts are deferred, so it runs
+        // once the document has been parsed.
+        writeFragment('_js.gsp', jsPaths.map(publicPath => tagFor(options.moduleWrap, publicPath))),
 
         written(gulp.src(cssSrc)
             .pipe(wrapPath(options.relativeDir, options.cssWrap))
@@ -95,16 +88,12 @@ export const build = async (isDebug, options) => {
     // app's /webjars/** classpath mapping at runtime. Written unconditionally,
     // empty if there are no tags, so the render never hits a missing template.
     const webjars = options.paths.vendor.webjars || { css: [], js: [] };
-    const writeFragment = (fragment, tags) => fs.writeFile(
-        path.join(options.outputDir, fragment),
-        tags.length ? tags.join('\n') + '\n' : ''
-    );
     const moduleWebjars = options.paths.vendor.moduleWebjars || [];
     await Promise.all([
         writeFragment('_webjarsCss.gsp', webjars.css.map(options.webjarCssWrap)),
         writeFragment('_webjarsJs.gsp', webjars.js.map(options.webjarJsWrap)),
         // the import map has to precede every module script on the page, so this
         // fragment is rendered in <head>
-        writeFragment('_webjarsModules.gsp', moduleWebjars.length ? [options.moduleShim(moduleWebjars)] : []),
+        writeFragment('_webjarsModules.gsp', moduleWebjars.length ? [options.importMap(moduleWebjars)] : []),
     ]);
 };

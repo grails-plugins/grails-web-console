@@ -32,9 +32,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-tomcat")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     runtimeOnly("cloud.wondrify:asset-pipeline-grails")
-    // jQuery and Bootstrap come from webjars rather than checked-in copies. Versions are
-    // managed by grails-bom, and testAndDevelopmentOnly keeps the jars out of the packaged
-    // app — asset-pipeline compiles the allow-listed files below into build/assets instead.
+    // jQuery (for this app's own pages) and Bootstrap come from webjars rather than
+    // checked-in copies. Versions are managed by grails-bom, and testAndDevelopmentOnly
+    // keeps the jars out of the packaged app — asset-pipeline compiles the allow-listed
+    // files below into build/assets instead.
     testAndDevelopmentOnly("org.webjars.npm:jquery")
     testAndDevelopmentOnly("org.webjars.npm:bootstrap")
     testAndDevelopmentOnly("org.webjars.npm:bootstrap-icons")
@@ -47,12 +48,11 @@ dependencies {
     testImplementation("org.spockframework:spock-core")
 
     // The console's replaceable webjars are declined; this app already compiles
-    // jQuery, jQuery UI, Bootstrap and Bootstrap Icons through asset-pipeline and
-    // hands them to the console via layouts/console.gsp. The codemirror__* and
-    // codemirror-lang-groovy artifacts are deliberately not excluded — the editor
-    // cannot load without the plugin's import map.
+    // Bootstrap and Bootstrap Icons through asset-pipeline and hands them to the
+    // console via layouts/console.gsp. The codemirror__* and codemirror-lang-groovy
+    // artifacts are deliberately not excluded — the editor cannot load without the
+    // plugin's import map.
     implementation(project(':grails-web-console')) {
-        exclude group: 'org.webjars.npm', module: 'jquery'
         exclude group: 'org.webjars.npm', module: 'bootstrap'
         exclude group: 'org.webjars.npm', module: 'bootstrap-icons'
     }
